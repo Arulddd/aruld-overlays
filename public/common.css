@@ -2,6 +2,24 @@
 @font-face { font-family: 'Rajdhani'; font-weight: 700; src: url('fonts/rajdhani-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Teko'; font-weight: 500; src: url('fonts/teko-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Teko'; font-weight: 600; src: url('fonts/teko-latin-600-normal.woff2') format('woff2'); }
+/* Extra built-in fonts (SIL Open Font License - see README.txt) */
+@font-face { font-family: 'Oswald'; font-weight: 600; font-display: block; src: url('fonts/oswald-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Oswald'; font-weight: 700; font-display: block; src: url('fonts/oswald-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: block; src: url('fonts/barlow-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: block; src: url('fonts/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 600; font-display: block; src: url('fonts/orbitron-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 700; font-display: block; src: url('fonts/orbitron-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-weight: 600; font-display: block; src: url('fonts/exo-2-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-weight: 700; font-display: block; src: url('fonts/exo-2-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Saira Condensed'; font-weight: 600; font-display: block; src: url('fonts/saira-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Saira Condensed'; font-weight: 700; font-display: block; src: url('fonts/saira-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-weight: 600; font-display: block; src: url('fonts/chakra-petch-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-weight: 700; font-display: block; src: url('fonts/chakra-petch-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 600; font-display: block; src: url('fonts/montserrat-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 700; font-display: block; src: url('fonts/montserrat-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bebas Neue'; font-weight: 100 900; font-display: block; src: url('fonts/bebas-neue-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Russo One'; font-weight: 100 900; font-display: block; src: url('fonts/russo-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Anton'; font-weight: 100 900; font-display: block; src: url('fonts/anton-latin-400-normal.woff2') format('woff2'); }
 
 :root {
   /* Theme - defaults are the Aruld look; live.js replaces these with the caster's own colours */
@@ -23,17 +41,19 @@
   --line: rgba(var(--neon-rgb), .55);
   --glow: 0 0 6px rgba(var(--neon-rgb), calc(.9 * var(--gk))), 0 0 18px rgba(var(--neon-rgb), calc(.55 * var(--gk))), 0 0 38px rgba(var(--deep-rgb), calc(.45 * var(--gk)));
   --win: var(--neon-bright);
+  --font-text: 'Rajdhani', 'Segoe UI', sans-serif;    /* chosen in Look & feel */
+  --font-head: 'Teko', 'Rajdhani', sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
-body { font-family: 'Rajdhani', 'Segoe UI', sans-serif; color: var(--ice); -webkit-font-smoothing: antialiased; }
-.num { font-family: 'Teko', 'Rajdhani', sans-serif; font-weight: 600; line-height: 1; }
+body { font-family: var(--font-text); color: var(--ice); -webkit-font-smoothing: antialiased; }
+.num { font-family: var(--font-head); font-weight: 600; line-height: 1; }
 .logo-img { object-fit: contain; }
 .caster-logo { display: block; object-fit: contain; max-width: 600px; }
-.caster-name { display: inline-block; font-family: 'Teko', sans-serif; font-weight: 600; line-height: 1; letter-spacing: 3px;
+.caster-name { display: inline-block; font-family: var(--font-head); font-weight: 600; line-height: 1; letter-spacing: 3px;
   text-transform: uppercase; color: #fff; text-shadow: 0 0 6px rgba(var(--neon-rgb), calc(.9 * var(--gk))), 0 0 18px rgba(var(--neon-rgb), calc(.55 * var(--gk))); }
 .logo-fallback {
   display: flex; align-items: center; justify-content: center;
-  font-family: 'Teko', sans-serif; font-weight: 600; color: var(--neon-bright);
+  font-family: var(--font-head); font-weight: 600; color: var(--neon-bright);
   border: 2px solid var(--line); background: radial-gradient(circle, var(--tint-dark) 0%, #05080e 75%);
 }

@@ -1,10 +1,12 @@
 // Shared live-update helper for the overlays.
 // Connects to the local server and calls onState(state) on every change.
 // Bump this whenever the overlay files change
-const OVERLAY_VERSION = 10;
+const OVERLAY_VERSION = 11;
 
 function connectLive(onState) {
-  let es;
+  let es, last = null;
+  // re-run once fonts finish loading, so text that auto-shrinks to fit is measured with the right font
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (last) try { onState(last); } catch {} });
   function open() {
     const page = (location.pathname.split('/').pop() || 'page').replace('.html', '') + (/[?&]preview=1/.test(location.search) ? '-preview' : '');
     es = new EventSource(`/api/events?page=${encodeURIComponent(page)}&v=${OVERLAY_VERSION}`);
@@ -13,7 +15,7 @@ function connectLive(onState) {
       if (window._bootId && window._bootId !== e.data) location.reload();
       window._bootId = e.data;
     });
-    es.onmessage = e => { try { const st = JSON.parse(e.data); applyTheme(st.theme); onState(st); } catch (err) { console.error(err); } };
+    es.onmessage = e => { try { const st = JSON.parse(e.data); last = st; applyTheme(st.theme); onState(st); } catch (err) { console.error(err); } };
     es.onerror = () => { es.close(); setTimeout(open, 2000); };
   }
   open();
@@ -52,7 +54,23 @@ function fitText(el, maxPx, minPx) {
 }
 
 // ---- Look & feel (colours, pattern, card shape, glow) ----
-const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full' };
+const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full', fontHead: 'Teko', fontText: 'Rajdhani' };
+// Built-in fonts (files in fonts/, declared in common.css). Uploaded fonts are stored as "file:<name>".
+const BUILTIN_FONTS = ['Teko', 'Rajdhani', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Saira Condensed', 'Anton', 'Russo One', 'Orbitron', 'Exo 2', 'Chakra Petch', 'Montserrat'];
+const _loadedFonts = {};
+function fontStack(choice, fallback) {
+  if (typeof choice === 'string' && choice.startsWith('file:')) {
+    const file = choice.slice(5), fam = 'UserFont-' + file.replace(/[^\w]/g, '_');
+    if (!_loadedFonts[fam]) {
+      const st = document.createElement('style');
+      st.textContent = `@font-face { font-family: '${fam}'; font-weight: 100 900; font-display: block; src: url('userfonts/${encodeURIComponent(file)}'); }`;
+      document.head.appendChild(st); _loadedFonts[fam] = true;
+    }
+    return `'${fam}', '${fallback}', sans-serif`;
+  }
+  const name = BUILTIN_FONTS.includes(choice) ? choice : fallback;
+  return `'${name}', '${fallback}', sans-serif`;
+}
 function hexRgb(h) {
   h = String(h || '').replace('#', '');
   if (h.length === 3) h = h.split('').map(c => c + c).join('');
@@ -79,7 +97,9 @@ function applyTheme(theme) {
     '--tint-dark': toHex(mix(A, [2, 5, 10], .82)), '--tint-darker': toHex(mix(A, [3, 6, 11], .9)),
     '--alpha': toHex(al), '--alpha-hi': toHex(mix(al, W, .2)),
     '--bravo': toHex(br), '--bravo-hi': toHex(mix(br, W, .2)),
-    '--gk': String(Math.max(0, Math.min(2, (Number(t.glow) || 0) / 100)))
+    '--gk': String(Math.max(0, Math.min(2, (Number(t.glow) || 0) / 100))),
+    '--font-head': fontStack(t.fontHead, 'Teko'),
+    '--font-text': fontStack(t.fontText, 'Rajdhani')
   };
   const root = document.documentElement.style;
   for (const k in vars) root.setProperty(k, vars[k]);

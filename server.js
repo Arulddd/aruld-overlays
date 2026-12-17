@@ -7,7 +7,9 @@ const path = require('path');
 const PORT = 7777;
 const ROOT = path.join(__dirname, 'public');
 const LOGO_DIR = path.join(ROOT, 'logos');
-const DIRS = { logos: LOGO_DIR, maps: path.join(ROOT, 'maps'), brand: path.join(ROOT, 'brand') };
+const DIRS = { logos: LOGO_DIR, maps: path.join(ROOT, 'maps'), brand: path.join(ROOT, 'brand'), userfonts: path.join(ROOT, 'userfonts') };
+for (const d of Object.values(DIRS)) { try { fs.mkdirSync(d, { recursive: true }); } catch {} }
+const FONT = /\.(woff2?|ttf|otf)$/i;
 const IMG = /\.(png|jpe?g|jfif|webp|avif|bmp|svg|gif)$/i;
 const STATE_FILE = path.join(__dirname, 'state.json');
 
@@ -25,7 +27,7 @@ const DEFAULT_STATE = {
   showCastBy: true,
   matchupBg: PD.matchupBg || '',
   casterProfiles: PD.casterProfiles || [],
-  theme: Object.assign({ accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full' }, PD.theme || {}),
+  theme: Object.assign({ accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full', fontHead: 'Teko', fontText: 'Rajdhani' }, PD.theme || {}),
   bestOf: 5,
   currentMap: 0,
   showScorebug: true,
@@ -87,7 +89,7 @@ loadLicence();
 const licensed = () => licence.ok === true;
 
 const clients = new Set();
-const CURRENT_VERSION = 10; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 11; // must match OVERLAY_VERSION in public/live.js
 const meta = new Map();
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
@@ -99,7 +101,7 @@ function broadcast() {
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jfif': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.bmp': 'image/bmp',
-  '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2', '.json': 'application/json'
+  '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.json': 'application/json'
 };
 
 function readBody(req, limit = 20 * 1024 * 1024) {
@@ -271,7 +273,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/logos' || url.pathname === '/api/files') {
       const dir = url.pathname === '/api/logos' ? LOGO_DIR : DIRS[url.searchParams.get('dir')];
       if (!dir) return json(res, 400, { error: 'Unknown folder' });
-      return json(res, 200, fs.readdirSync(dir).filter(f => IMG.test(f)).sort());
+      const ok = dir === DIRS.userfonts ? FONT : IMG;
+      return json(res, 200, fs.readdirSync(dir).filter(f => ok.test(f)).sort());
     }
 
     if (url.pathname === '/api/upload' && req.method === 'POST') {
@@ -279,7 +282,8 @@ const server = http.createServer(async (req, res) => {
       const target = DIRS[dir || 'logos'];
       if (!target) return json(res, 400, { error: 'Unknown folder' });
       const safe = path.basename(String(name)).replace(/[^\w.\- ]/g, '_');
-      if (!IMG.test(safe)) return json(res, 400, { error: 'That file type isn\'t supported. Use PNG, JPG, WEBP, GIF or SVG.' });
+      if (target === DIRS.userfonts ? !FONT.test(safe) : !IMG.test(safe))
+        return json(res, 400, { error: target === DIRS.userfonts ? 'Fonts must be .woff2, .woff, .ttf or .otf files.' : 'That file type isn\'t supported. Use PNG, JPG, WEBP, GIF or SVG.' });
       const buf = Buffer.from(String(data).split(',').pop(), 'base64');
       // Never overwrite a different image with the same name - save as name-2.png, name-3.png...
       // (an identical re-upload just reuses the existing file)
