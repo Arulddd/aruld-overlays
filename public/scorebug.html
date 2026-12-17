@@ -49,6 +49,8 @@
   .strip .sep { width: 6px; height: 6px; background: var(--neon); transform: rotate(45deg); flex: none; }
   .strip .mapname { color: #fff; max-width: 190px; overflow: hidden; white-space: nowrap; }
   .pips { display: flex; gap: 5px; }
+  .pips.many { gap: 4px; } .pips.many .pip { width: 13px; }
+  .strip.many .mapname { max-width: 140px; }
   .pip { width: 20px; height: 8px; background: var(--tint-darker); transform: skewX(-20deg); }
   .pip.A { background: var(--alpha-hi); box-shadow: 0 0 6px var(--alpha-hi); }
   .pip.B { background: var(--bravo-hi); box-shadow: 0 0 6px var(--bravo-hi); }
@@ -136,6 +138,7 @@
     $('mapNo').textContent = `MAP ${s.currentMap + 1}`;
     $('mapName').textContent = m.map || '';
     $('mapName').style.display = $('mapSep').style.display = m.map ? '' : 'none';
+    $('pips').classList.toggle('many', s.maps.length > 5); document.querySelector('.strip').classList.toggle('many', s.maps.length > 5);
     $('pips').innerHTML = s.maps.map((mp, i) =>
       `<div class="pip ${mp.winner || (i === s.currentMap ? 'live' : '')}"></div>`).join('');
   });

@@ -207,6 +207,14 @@
 
   <section class="wide">
     <h2>Series maps</h2>
+    <div class="row" style="align-items:center;margin-bottom:8px">
+      <div style="flex:none;width:260px"><label style="margin-top:0">Series length</label>
+        <select id="bestOf">
+          <option value="1">Best of 1 (1 map)</option><option value="3">Best of 3 (3 maps)</option>
+          <option value="5">Best of 5 (5 maps)</option><option value="7">Best of 7 (7 maps)</option>
+        </select></div>
+      <div class="hint" style="margin:18px 0 0">Changes how many map cards show on the matchup screen and how many maps it takes to win (Bo3 = first to 2, Bo5 = first to 3, Bo7 = first to 4).</div>
+    </div>
     <table>
       <thead><tr><th>#</th><th>Mode</th><th>Map name</th><th>Map picture</th><th>Winner</th><th>Score</th></tr></thead>
       <tbody id="maps"></tbody>
@@ -259,6 +267,7 @@
     renderBrand();
     renderTheme(); setTimeout(fitPreview, 0);
     $('showScorebug').checked = !!S.showScorebug;
+    $('bestOf').value = String(S.maps.length);
     $('stripVal').textContent = `Position: ${+S.stripY || 204}px`;
     $('teamA').innerHTML = teamHTML('teamA');
     $('teamB').innerHTML = teamHTML('teamB');
@@ -358,6 +367,7 @@
     const el = e.target;
     if (el.id === 'keyIn') return;
     if (el.id === 'event' || el.id === 'subtitle') { S[el.id] = el.value; return send(); }
+    if (el.id === 'bestOf') return setBestOf(Number(el.value));
     if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
     if (el.id === 'thAccent') { theme().accent = el.value; renderTheme(); return send(); }
     if (el.id === 'thAlpha') { theme().alpha = el.value; return send(); }
@@ -419,8 +429,26 @@
     render(); send(true);
   }
 
+  // ---- Series length (Bo1 / Bo3 / Bo5 / Bo7) ----
+  const MODE_CYCLE = ['Hardpoint', 'Search & Destroy', 'Hijack'];
+  const AEL_BO5 = ['Hardpoint', 'Search & Destroy', 'Hijack', 'Hardpoint', 'Search & Destroy'];
+  function setBestOf(n) {
+    const cur = S.maps.length;
+    if (n === cur) return;
+    if (n < cur) {
+      const lost = S.maps.slice(n).filter(m => m.winner || m.map).length;
+      if (lost && !confirm(`Going to Best of ${n} removes maps ${n + 1}-${cur}, including ${lost} with a map or result filled in. Continue?`)) { $('bestOf').value = cur; return; }
+      S.maps = S.maps.slice(0, n);
+    } else {
+      for (let i = cur; i < n; i++) S.maps.push({ mode: n === 5 ? AEL_BO5[i] : MODE_CYCLE[i % 3], map: '', image: '', winner: '', score: '' });
+    }
+    S.bestOf = n;
+    S.currentMap = Math.min(S.currentMap, n - 1);
+    render(); send(true);
+  }
+
   async function resetSeries() {
-    if (!confirm('Clear teams, scores and maps for a new match? (Event title and subtitle are kept)')) return;
+    if (!confirm('Clear teams, scores and maps for a new match? (Event title, look and series length are kept)')) return;
     await fetch('/api/reset', { method: 'POST' });
     S = await (await fetch('/api/state')).json(); render();
   }

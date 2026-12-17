@@ -1,7 +1,7 @@
 // Shared live-update helper for the overlays.
 // Connects to the local server and calls onState(state) on every change.
 // Bump this whenever the overlay files change
-const OVERLAY_VERSION = 9;
+const OVERLAY_VERSION = 10;
 
 function connectLive(onState) {
   let es;

@@ -55,6 +55,7 @@
   .strip .sep { width: 6px; height: 6px; background: var(--neon); transform: rotate(45deg); box-shadow: var(--glow); }
   .strip .mode { color: #fff; }
   .pips { display: flex; gap: 6px; }
+  .pips.many { gap: 4px; } .pips.many .pip { width: 14px; }
   .pip { width: 22px; height: 8px; background: var(--tint-darker); transform: skewX(-20deg); }
   .pip.A, .pip.B { background: var(--neon); box-shadow: var(--glow); }
   .pip.live { background: #fff; animation: blink 1.2s infinite; }
@@ -129,6 +130,7 @@
     $('mapName').textContent = m.map || '';
     $('mapName').style.display = $('mapSep').style.display = m.map ? '' : 'none';
     $('bo').textContent = `BO${s.maps.length}`;
+    $('pips').classList.toggle('many', s.maps.length > 5);
     $('pips').innerHTML = s.maps.map((mp, i) =>
       `<div class="pip ${mp.winner || (i === s.currentMap ? 'live' : '')}"></div>`).join('');
   });

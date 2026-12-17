@@ -41,6 +41,9 @@ const DEFAULT_STATE = {
   ]
 };
 const clone = o => JSON.parse(JSON.stringify(o));
+// Build a series of n maps: AEL order for 5, cycling HP / S&D / Hijack for other lengths
+const MODE_CYCLE = ['Hardpoint', 'Search & Destroy', 'Hijack'];
+const seriesMaps = n => Array.from({ length: n }, (_, i) => ({ mode: n === 5 ? ['Hardpoint', 'Search & Destroy', 'Hijack', 'Hardpoint', 'Search & Destroy'][i] : MODE_CYCLE[i % 3], map: '', image: '', winner: '', score: '' }));
 
 let state = clone(DEFAULT_STATE);
 try {
@@ -84,7 +87,7 @@ loadLicence();
 const licensed = () => licence.ok === true;
 
 const clients = new Set();
-const CURRENT_VERSION = 9; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 10; // must match OVERLAY_VERSION in public/live.js
 const meta = new Map();
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
@@ -247,8 +250,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/reset' && req.method === 'POST') {
-      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme };
-      state = Object.assign(clone(DEFAULT_STATE), keep);
+      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug };
+      const n = [1, 3, 5, 7].includes((state.maps || []).length) ? state.maps.length : 5;
+      state = Object.assign(clone(DEFAULT_STATE), keep, { bestOf: n, maps: seriesMaps(n) });
       broadcast();
       return json(res, 200, { ok: true });
     }

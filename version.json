@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "notes": "Matchup layout options: choose the order of the header, VS block and maps, a compact VS style, and show/hide the header. Background image upload moved into Look & feel.",
+  "version": "1.5.0",
+  "notes": "Series length: choose Best of 1, 3, 5 or 7 - the matchup screen, scorebugs and series score adjust automatically. Reset series now keeps your map bar position.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",

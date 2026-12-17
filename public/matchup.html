@@ -90,6 +90,14 @@
     border: 2px solid rgba(var(--neon-rgb), .35);
     display: flex; flex-direction: column;
   }
+  /* Card size follows the series length (Bo1 / Bo3 / Bo5 / Bo7) */
+  body[data-count="1"] .card { width: 400px; }
+  body[data-count="3"] .card { width: 350px; }
+  body[data-count="7"] .maps { gap: 14px; }
+  body[data-count="7"] .card { width: 242px; }
+  body[data-count="7"] .card .body { padding: 14px 16px 16px; }
+  body[data-count="7"] .card .wlogo { right: 12px; top: 10px; }
+  body[data-count="7"][data-shape="slanted"] .card .body { padding-left: 26px; padding-right: 26px; }
   /* Map card shape - chosen in the control panel (Look & feel) */
   body[data-shape="clipped"] .card { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
   body[data-shape="rounded"] .card { border-radius: 18px; overflow: hidden; }
@@ -176,6 +184,7 @@
     $('bo').textContent = `BEST OF ${s.maps.length}`;
 
     const decided = sc.a > s.maps.length / 2 || sc.b > s.maps.length / 2;
+    document.body.dataset.count = s.maps.length;
     $('maps').innerHTML = s.maps.map((m, i) => {
       let cls = '', status = '<span>Upcoming</span>', wl = '';
       if (m.winner) {
@@ -197,7 +206,7 @@
         <div class="mapname">${esc(m.map || 'TBD')}</div>
         <div class="status">${status}</div></div></div>`;
     }).join('');
-    document.querySelectorAll('.card .mode').forEach(el => fitText(el, 46, 26));
+    document.querySelectorAll('.card .mode').forEach(el => fitText(el, s.maps.length > 5 ? 40 : 46, 18));
     const compact = document.body.dataset.vs === 'compact';
     fitText($('nameA'), compact ? 40 : 36, 22); fitText($('nameB'), compact ? 40 : 36, 22);
   });
