@@ -356,7 +356,7 @@
     try {
       const u = await (await fetch('/api/update' + (check ? '?check=1' : ''))).json();
       $('verLine').innerHTML = `${esc(u.packName || 'Caster Overlays')} · version ${esc(u.current)}` +
-        (u.enabled ? ` · <a onclick="loadUpdate(true)">check for updates</a>` : '');
+        (u.enabled ? ` · <a onclick="loadUpdate(true)">check for updates</a> · <a onclick="doUpdate(true)" title="Download this version's files again (fixes a half-finished update)">re-download</a>` : '');
       const b = $('updateBanner');
       if (u.available) {
         b.className = 'ubanner'; b.style.display = 'flex';
@@ -370,18 +370,18 @@
         : (u.available ? '' : (t ? `Up to date (last checked ${t})` : 'Checking for updates…'));
     } catch { /* server restarting */ }
   }
-  async function doUpdate() {
-    const b = $('updateBanner');
+  async function doUpdate(force) {
+    const b = $('updateBanner'); b.className = 'ubanner'; b.style.display = 'flex';
     b.innerHTML = '<b>UPDATING…</b><span class="notes">Downloading the new version. This page and your overlays will reload by themselves - don\'t close the black window.</span>';
     try {
-      const r = await (await fetch('/api/update/apply', { method: 'POST' })).json();
+      const r = await (await fetch('/api/update/apply' + (force ? '?force=1' : ''), { method: 'POST' })).json();
       if (r.error) throw new Error(r.error);
-      if (!r.changed || !r.changed.length) { b.innerHTML = '<span class="notes">Already up to date.</span>'; return; }
+      if (!r.changed || !r.changed.length) { b.innerHTML = '<span class="notes">Already up to date - all files match.</span>'; setTimeout(() => b.style.display = 'none', 4000); return; }
       // wait for the server to come back on the new version, then reload
-      const target = r.version;
+      const target = r.version; let wentDown = false;
       for (let i = 0; i < 60; i++) {
         await new Promise(res => setTimeout(res, 1000));
-        try { const u = await (await fetch('/api/update')).json(); if (u.current === target) { location.reload(); return; } } catch {}
+        try { const u = await (await fetch('/api/update')).json(); if (u.current === target && (wentDown || !force || i > 3)) { location.reload(); return; } } catch { wentDown = true; }
       }
       b.innerHTML = '<span class="notes">Updated. If this page looks stuck, close the black window and run start.bat again.</span>';
     } catch (e) {

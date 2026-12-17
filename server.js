@@ -118,11 +118,11 @@ async function checkForUpdate() {
   return updateInfo;
 }
 let updating = false;
-async function applyUpdate() {
+async function applyUpdate(force = false) {
   const base = updateBase();
   if (!base) throw new Error('Updates are not set up for this copy');
   const remote = JSON.parse((await fetchBuf(base + '/version.json', 1024 * 1024)).toString('utf8'));
-  if (!newer(remote.version, readLocalVersion().version)) return { changed: [], version: remote.version };
+  if (!force && !newer(remote.version, readLocalVersion().version)) return { changed: [], version: remote.version };
   const list = (remote.files || []).filter(f => typeof f === 'string' && UPDATABLE.test(f) && !f.includes('..'));
   if (!list.includes('version.json')) list.push('version.json');
   // 1) download everything first - if anything fails, nothing is changed
@@ -174,7 +174,7 @@ const server = http.createServer(async (req, res) => {
       if (updating) return json(res, 409, { error: 'Already updating' });
       updating = true;
       try {
-        const r = await applyUpdate();
+        const r = await applyUpdate(url.searchParams.get('force') === '1');
         json(res, 200, { ok: true, ...r });
         if (r.changed.length) {
           console.log(`  Updated to v${r.version} (${r.changed.length} files). Restarting...`);
@@ -256,7 +256,7 @@ server.listen(PORT, '127.0.0.1', () => {
   checkForUpdate().then(u => {
     if (u.available) console.log(`  >> Update available: v${u.latest} - open the control panel and press "Update now".`);
   });
-  setInterval(checkForUpdate, 30 * 60 * 1000);
+  setInterval(checkForUpdate, 5 * 60 * 1000);
   // Open the control panel now that the server is ready
   if (!process.argv.includes('--no-open')) {
     const { exec } = require('child_process');
