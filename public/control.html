@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Control Panel</title>
+<title>Aruld's Caster Control Panel</title>
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="aruld-brand.css">
 <style>
@@ -22,6 +22,8 @@
   .chip .use .caster-name { font-size: 16px !important; }
   .chip .x { padding: 8px 9px; color: #ffb3c1; background: #0d1a2e; border-left: 1px solid var(--neon-deep); }
   .empty { color: #6f8aa6; font-size: 13px; }
+  .brandline { display: inline-flex; align-items: flex-end; gap: 1px; }
+  .brandline .poss { padding-bottom: 4px; margin-left: -2px; }
   .ubanner { margin: -4px 0 10px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     background: linear-gradient(90deg, rgba(30,155,255,.25), rgba(30,155,255,.08)); border: 1px solid var(--neon); font-size: 15px; }
   .ubanner b { color: #fff; letter-spacing: 1px; } .ubanner .notes { color: #bfe3ff; flex: 1; min-width: 200px; }
@@ -61,7 +63,7 @@
 </style>
 </head>
 <body>
-<h1><span class="aruld-mark" role="img" aria-label="Aruld"></span>Control Panel <span id="conn" class="bad">OFFLINE</span></h1>
+<h1><span class="brandline"><span class="aruld-mark" role="img" aria-label="Aruld"></span><span class="poss">'s Caster Control Panel</span></span> <span id="conn" class="bad">OFFLINE</span></h1>
 
 <div id="updateBanner" class="ubanner" style="display:none"></div>
 <div id="overlayStatus" class="ostatus">Checking overlays…</div>
@@ -132,7 +134,7 @@
   </section>
 </div>
 
-<div class="ver"><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CONTROL PANEL</div></div>
+<div class="ver"><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div></div>
 
 <input type="file" id="file" accept="image/*" style="display:none">
 
