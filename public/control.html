@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Control Panel</title>
 <link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="aruld-brand.css">
 <style>
   html, body { width: auto; height: auto; min-height: 100%; overflow: auto; background: #04060a; }
   body { padding: 14px; font-size: 15px; }
@@ -60,7 +61,7 @@
 </style>
 </head>
 <body>
-<h1><span id="hdrMark"></span>Control Panel <span id="conn" class="bad">OFFLINE</span></h1>
+<h1><span class="aruld-mark" role="img" aria-label="Aruld"></span>Control Panel <span id="conn" class="bad">OFFLINE</span></h1>
 
 <div id="updateBanner" class="ubanner" style="display:none"></div>
 <div id="overlayStatus" class="ostatus">Checking overlays…</div>
@@ -131,7 +132,7 @@
   </section>
 </div>
 
-<div class="ver" id="verLine"></div>
+<div class="ver"><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CONTROL PANEL</div></div>
 
 <input type="file" id="file" accept="image/*" style="display:none">
 
@@ -232,7 +233,6 @@
   function renderBrand() {
     renderProfiles();
     $('brandPrev').innerHTML = casterHTML(S, 30);
-    $('hdrMark').innerHTML = casterHTML(S, 34);
   }
 
   function setStrip(y) {
@@ -369,11 +369,12 @@
         b.className = 'ubanner'; b.style.display = 'flex';
         b.innerHTML = `<b>UPDATE AVAILABLE: v${esc(u.latest)}</b><span class="notes">${esc(u.notes || '')}</span>
           <button class="primary" onclick="doUpdate()">Update now</button>`;
-      } else if (check && u.enabled) {
-        b.className = 'ubanner'; b.style.display = 'flex';
-        b.innerHTML = u.error ? `<span class="notes">${esc(u.error)}</span>` : `<span class="notes">You're on the latest version (v${esc(u.current)}).</span>`;
-        setTimeout(() => { if (!b.querySelector('button')) b.style.display = 'none'; }, 5000);
       } else b.style.display = 'none';
+      // last check result stays visible under the version line
+      const t = u.checked ? new Date(u.checked).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      $('updStatus').innerHTML = !u.enabled ? '' : u.error
+        ? `<span style="color:#ff8fa3">Update check failed: ${esc(u.error)}</span>`
+        : (u.available ? '' : (t ? `Up to date (last checked ${t})` : 'Checking for updates…'));
     } catch { /* server restarting */ }
   }
   async function doUpdate() {
