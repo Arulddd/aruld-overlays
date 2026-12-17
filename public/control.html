@@ -226,7 +226,7 @@
       <div class="hint" style="margin:18px 0 0">Changes how many map cards show on the matchup screen and how many maps it takes to win (Bo3 = first to 2, Bo5 = first to 3, Bo7 = first to 4).</div>
     </div>
     <table>
-      <thead><tr><th>#</th><th>Mode</th><th>Map name</th><th>Map picture</th><th>Winner</th><th>Score</th></tr></thead>
+      <thead><tr><th>#</th><th>Mode</th><th>Map (the picture sets the name)</th><th>Winner</th><th>Score</th></tr></thead>
       <tbody id="maps"></tbody>
     </table>
     <div class="row" style="margin-top:10px">
@@ -285,7 +285,6 @@
       <tr class="${i === S.currentMap ? 'cur' : ''}">
         <td>${i + 1}</td>
         <td><select data-m="${i}" data-f="mode">${MODES.map(x => `<option ${x === m.mode ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
-        <td><input data-m="${i}" data-f="map" value="${esc(m.map)}" placeholder="Map name"></td>
         <td><div class="row" style="align-items:center">
           <div class="thumb" style="background-image:${m.image ? `url('maps/${encodeURIComponent(m.image)}')` : 'none'}"></div>
           <select data-m="${i}" data-f="image"><option value="">— None —</option>${mapImgs.map(f => `<option ${f === m.image ? 'selected' : ''} value="${esc(f)}">${esc(f.replace(/\.[^.]+$/, ''))}</option>`).join('')}</select>
@@ -409,7 +408,7 @@
     if (el.dataset.m !== undefined) {
       S.maps[+el.dataset.m][el.dataset.f] = el.value;
       if (el.dataset.f === 'image') { const m = S.maps[+el.dataset.m];
-        if (el.value && !m.map) m.map = el.value.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        m.map = mapNameFrom(el.value);
         render(); return send(true); }
       return send();
     }
@@ -447,6 +446,9 @@
     render(); send(true);
   }
 
+  // Map name comes from the picture's file name ("Reactor U92.png" -> "Reactor U92")
+  function mapNameFrom(file) { return file ? String(file).replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/-\d+$/, '').trim() : ''; }
+
   // ---- Series length (Bo1 / Bo3 / Bo5 / Bo7) ----
   const MODE_CYCLE = ['Hardpoint', 'Search & Destroy', 'Hijack'];
   const AEL_BO5 = ['Hardpoint', 'Search & Destroy', 'Hijack', 'Hardpoint', 'Search & Destroy'];
@@ -478,12 +480,22 @@
   function pickMapImg(i) { uploadFor = i; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   $('file').addEventListener('change', () => {
     const f = $('file').files[0]; if (!f) return;
+    let upName = f.name;
+    if (typeof uploadFor === 'number') {
+      const ext = (f.name.match(/\.[^.]+$/) || ['.png'])[0];
+      const guess = mapNameFrom(f.name);
+      const nm = prompt('Which map is this? (this becomes the map name on stream)', guess);
+      if (nm === null) return;
+      const clean = nm.trim().replace(/[^\w .-]/g, '').replace(/\s+/g, ' ').slice(0, 40);   // letters, numbers, spaces, . and - only
+      if (!clean) return alert('Please type the map name.');
+      upName = clean + ext;
+    }
     const r = new FileReader();
     r.onload = async () => {
       const isFont = String(uploadFor).startsWith('font-');
       const isMap = typeof uploadFor === 'number', isBg = uploadFor === 'bg', isBrand = uploadFor === 'brand' || isBg;
       const res = await (await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: f.name, data: r.result, dir: isFont ? 'userfonts' : isMap ? 'maps' : isBrand ? 'brand' : 'logos' }) })).json();
+        body: JSON.stringify({ name: upName, data: r.result, dir: isFont ? 'userfonts' : isMap ? 'maps' : isBrand ? 'brand' : 'logos' }) })).json();
       $('file').accept = 'image/*';
       if (res.error) return alert(res.error);
       if (isFont) {
@@ -492,12 +504,10 @@
         renderTheme(); send(true); return;
       } else if (isBrand) {
         brands = await (await fetch('/api/files?dir=brand')).json();
-    userFonts = await (await fetch('/api/files?dir=userfonts')).json();
         if (isBg) S.matchupBg = res.file; else S.casterLogo = res.file;
       } else if (isMap) {
         mapImgs = await (await fetch('/api/files?dir=maps')).json();
-        const m = S.maps[uploadFor]; m.image = res.file;
-        if (!m.map) m.map = res.file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        const m = S.maps[uploadFor]; m.image = res.file; m.map = mapNameFrom(res.file);
       } else {
         logos = await (await fetch('/api/logos')).json();
         S[uploadFor].logo = res.file;
@@ -611,8 +621,11 @@
     userFonts = await (await fetch('/api/files?dir=userfonts')).json();
     if (S.casterLogo === undefined) S.casterLogo = '';
     if (!Array.isArray(S.casterProfiles)) S.casterProfiles = [];
-    S.maps.forEach(m => { if (m.image === undefined) m.image = ''; });
+    // map names always come from the picture now - bring older setups (typed names) in line
+    let fixed = false;
+    S.maps.forEach(m => { if (m.image === undefined) m.image = ''; const nm = mapNameFrom(m.image); if (m.map !== nm) { m.map = nm; fixed = true; } });
     render(); watch(); checkOverlays(); loadUpdate(false);
+    if (fixed) send(true);
   })();
 </script>
 </body>

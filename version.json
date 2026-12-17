@@ -1,6 +1,6 @@
 {
-  "version": "1.6.0",
-  "notes": "Fonts: choose from 12 built-in fonts for headings/numbers and text, or upload your own (.woff2 .woff .ttf .otf). Saved with your caster profile.",
+  "version": "1.6.1",
+  "notes": "Simpler Series maps: the map name now comes from the picture you pick (no separate name box). Uploading a new map picture asks which map it is.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
