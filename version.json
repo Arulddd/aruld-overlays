@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "notes": "Test update - no changes.",
+  "version": "1.0.2",
+  "notes": "Test update 2 - no changes.",
   "files": [
     "README.txt",
     "public/common.css",
