@@ -160,15 +160,7 @@
       </div>
       <label>Logo</label>
       <div class="row"><select data-k="${k}" data-f="logo">${opts}</select>
-        <button style="flex:none" onclick="pickLogo('${k}')">Upload…</button></div>
-      <label>Live map score (classic scorebug only)</label>
-      <div class="score">
-        <button onclick="bump('${k}',-1)">−1</button>
-        <input data-k="${k}" data-f="mapScore" type="number" value="${t.mapScore ?? 0}">
-        <button onclick="bump('${k}',1)">+1</button>
-        <button onclick="bump('${k}',5)">+5</button>
-        <button onclick="bump('${k}',10)">+10</button>
-      </div>`;
+        <button style="flex:none" onclick="pickLogo('${k}')">Upload…</button></div>`;
   }
 
   function render() {
@@ -282,14 +274,13 @@
     renderSummary();
   }
 
-  function bump(k, d) { S[k].mapScore = Math.max(0, (S[k].mapScore || 0) + d); document.querySelector(`input[data-k="${k}"][data-f="mapScore"]`).value = S[k].mapScore; send(true); }
   function setMap(i) { S.currentMap = i; S.teamA.mapScore = 0; S.teamB.mapScore = 0; render(); send(true); }
 
   function endMap(w) {
     const m = S.maps[S.currentMap];
     m.winner = w;
     const typed = $('finalScore').value.trim().replace(/\s*[-–—:]\s*/g, '-').replace(/\s+/g, '-');
-    m.score = typed || `${S.teamA.mapScore || 0}-${S.teamB.mapScore || 0}`;
+    m.score = typed;
     $('finalScore').value = '';
     S.teamA.mapScore = 0; S.teamB.mapScore = 0;
     const sc = seriesScore(S), need = Math.floor(S.maps.length / 2) + 1;
