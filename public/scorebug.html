@@ -8,15 +8,14 @@
   /* Built to sit on top of the in-game Codcaster HUD at 1920x1080.
      It only covers the plain ALPHA / BRAVO header bars - player lists, live score,
      timer, killfeed, minimap and player card stay visible. */
-  :root { --alpha: #2341d3; --bravo: #c11722; }
   #wrap { position: absolute; inset: 0; transition: opacity .4s; }
   #wrap.hidden { opacity: 0; }
 
   .hdr {
     position: absolute; top: 20px; width: 608px; height: 46px;
     display: flex; align-items: stretch;
-    background: linear-gradient(180deg, #0c1422 0%, #04060a 100%);
-    box-shadow: 0 0 10px rgba(30,155,255,.45);
+    background: linear-gradient(180deg, var(--tint-darker) 0%, #04060a 100%);
+    box-shadow: 0 0 10px rgba(var(--neon-rgb), calc(.45 * var(--gk)));
     border-top: 2px solid var(--neon);
   }
   .hdr.alpha { left: 44px; }
@@ -35,8 +34,8 @@
     flex: none; width: 58px; display: flex; align-items: center; justify-content: center;
     font-size: 44px; padding-top: 4px; color: #fff; text-shadow: 0 0 8px rgba(0,0,0,.6);
   }
-  .hdr.alpha .wins { background: linear-gradient(180deg, #3a5cff, var(--alpha)); }
-  .hdr.bravo .wins { background: linear-gradient(180deg, #e8323e, var(--bravo)); }
+  .hdr.alpha .wins { background: linear-gradient(180deg, var(--alpha-hi), var(--alpha)); }
+  .hdr.bravo .wins { background: linear-gradient(180deg, var(--bravo-hi), var(--bravo)); }
 
   /* strip under the in-game score box (box is x 723-1196, ends at y 200) */
   .strip {
@@ -44,22 +43,22 @@
     display: flex; align-items: center; justify-content: center; gap: 14px;
     background: #04060a; border: 2px solid var(--neon); border-top: none;
     clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 16px 100%);
-    box-shadow: 0 0 10px rgba(30,155,255,.45);
-    font-weight: 700; font-size: 17px; letter-spacing: 2.5px; text-transform: uppercase; color: #bfe3ff;
+    box-shadow: 0 0 10px rgba(var(--neon-rgb), calc(.45 * var(--gk)));
+    font-weight: 700; font-size: 17px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--label-soft);
   }
   .strip .sep { width: 6px; height: 6px; background: var(--neon); transform: rotate(45deg); flex: none; }
   .strip .mapname { color: #fff; max-width: 190px; overflow: hidden; white-space: nowrap; }
   .pips { display: flex; gap: 5px; }
-  .pip { width: 20px; height: 8px; background: #16243a; transform: skewX(-20deg); }
-  .pip.A { background: #3a5cff; box-shadow: 0 0 6px #3a5cff; }
-  .pip.B { background: #e8323e; box-shadow: 0 0 6px #e8323e; }
+  .pip { width: 20px; height: 8px; background: var(--tint-darker); transform: skewX(-20deg); }
+  .pip.A { background: var(--alpha-hi); box-shadow: 0 0 6px var(--alpha-hi); }
+  .pip.B { background: var(--bravo-hi); box-shadow: 0 0 6px var(--bravo-hi); }
   .pip.live { background: #fff; animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .35; } }
 
   .caster {
     position: absolute; top: 240px; left: 723px; width: 474px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    font-size: 12px; letter-spacing: 3px; color: #9cc9f0; font-weight: 700;
+    font-size: 12px; letter-spacing: 3px; color: var(--label); font-weight: 700;
     text-shadow: 0 0 4px #000, 0 0 8px #000;
   }
   .caster.off { display: none; }
@@ -69,7 +68,7 @@
   .ltile {
     position: absolute; top: 20px; width: 68px; height: 68px; padding: 3px;
     background: #04060a; border: 2px solid var(--neon);
-    box-shadow: 0 0 10px rgba(30,155,255,.5);
+    box-shadow: 0 0 10px rgba(var(--neon-rgb), calc(.5 * var(--gk)));
     display: flex; align-items: center; justify-content: center;
   }
   .ltile.alpha { left: 654px; border-bottom: 4px solid var(--alpha); }

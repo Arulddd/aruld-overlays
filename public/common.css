@@ -4,16 +4,25 @@
 @font-face { font-family: 'Teko'; font-weight: 600; src: url('fonts/teko-latin-600-normal.woff2') format('woff2'); }
 
 :root {
-  --neon: #1e9bff;
-  --neon-bright: #5cc8ff;
-  --neon-deep: #0a4fd6;
+  /* Theme - defaults are the Aruld look; live.js replaces these with the caster's own colours */
+  --neon: #1e9bff;          --neon-rgb: 30,155,255;
+  --neon-bright: #5cc8ff;   --bright-rgb: 92,200,255;
+  --neon-deep: #0a4fd6;     --deep-rgb: 10,79,214;
+  --label: #7fb6e6;         --label-rgb: 160,210,255;
+  --label-soft: #bfe3ff;
+  --dim: #5a7896;
+  --tint-dark: #0c2444;     /* dark background tinted with the accent */
+  --tint-darker: #0b1220;
+  --alpha: #2341d3;  --alpha-hi: #3a5cff;
+  --bravo: #c11722;  --bravo-hi: #e8323e;
+  --gk: 1;                  /* glow strength (0 = off, 1 = normal, 2 = strong) */
   --ice: #e8f4ff;
   --black: #04060a;
   --panel: #0a0f18;
   --panel-2: #0f1724;
-  --line: rgba(30, 155, 255, .55);
-  --glow: 0 0 6px rgba(30,155,255,.9), 0 0 18px rgba(30,155,255,.55), 0 0 38px rgba(10,79,214,.45);
-  --win: #5cc8ff;
+  --line: rgba(var(--neon-rgb), .55);
+  --glow: 0 0 6px rgba(var(--neon-rgb), calc(.9 * var(--gk))), 0 0 18px rgba(var(--neon-rgb), calc(.55 * var(--gk))), 0 0 38px rgba(var(--deep-rgb), calc(.45 * var(--gk)));
+  --win: var(--neon-bright);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
@@ -22,9 +31,9 @@ body { font-family: 'Rajdhani', 'Segoe UI', sans-serif; color: var(--ice); -webk
 .logo-img { object-fit: contain; }
 .caster-logo { display: block; object-fit: contain; max-width: 600px; }
 .caster-name { display: inline-block; font-family: 'Teko', sans-serif; font-weight: 600; line-height: 1; letter-spacing: 3px;
-  text-transform: uppercase; color: #fff; text-shadow: 0 0 6px rgba(30,155,255,.9), 0 0 18px rgba(30,155,255,.55); }
+  text-transform: uppercase; color: #fff; text-shadow: 0 0 6px rgba(var(--neon-rgb), calc(.9 * var(--gk))), 0 0 18px rgba(var(--neon-rgb), calc(.55 * var(--gk))); }
 .logo-fallback {
   display: flex; align-items: center; justify-content: center;
   font-family: 'Teko', sans-serif; font-weight: 600; color: var(--neon-bright);
-  border: 2px solid var(--line); background: radial-gradient(circle, #0d2340 0%, #05080e 75%);
+  border: 2px solid var(--line); background: radial-gradient(circle, var(--tint-dark) 0%, #05080e 75%);
 }

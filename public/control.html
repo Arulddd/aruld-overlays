@@ -31,6 +31,18 @@
   .lockbox button { margin-top: 12px; width: 100%; padding: 12px; font-size: 16px; }
   .keymsg { min-height: 20px; margin-top: 8px; color: #ff8fa3; font-weight: 700; }
   .lockfoot { margin-top: 14px; font-size: 13px; color: #6f8aa6; }
+  .lookgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  @media (min-width: 1000px) { .lookgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+  .swatch { width: 34px; height: 34px; padding: 0; border: 2px solid #1b2b44; cursor: pointer; }
+  .swatch.on { border-color: #fff; box-shadow: 0 0 8px rgba(255,255,255,.5); }
+  .cpick { height: 38px; padding: 2px; cursor: pointer; }
+  input[type=range] { width: 100%; accent-color: var(--neon); padding: 0; border: none; background: none; }
+  .ptabs { margin-left: 8px; text-transform: none; letter-spacing: 1px; }
+  .ptabs a { cursor: pointer; color: #6f8aa6; } .ptabs a.on { color: #fff; text-decoration: underline; }
+  .pvbox { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #1b2b44;
+    background: #1a1f26 repeating-conic-gradient(#20262e 0 25%, #1a1f26 0 50%) 0 0 / 24px 24px; }
+  .pvbox iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
   .brandline { display: inline-flex; align-items: flex-end; gap: 1px; }
   .brandline .poss { padding-bottom: 4px; margin-left: -2px; }
   .ubanner { margin: -4px 0 10px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -128,6 +140,42 @@
     <div class="hint">Tip: a PNG with a transparent background looks best over gameplay.</div>
   </section>
 
+  <section class="wide">
+    <h2>Look &amp; feel <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(saved with your caster profile)</span></h2>
+    <div class="lookgrid">
+      <div>
+        <label>Quick colours</label>
+        <div class="swatches" id="swatches"></div>
+        <div class="row" style="margin-top:6px">
+          <div><label>Main colour</label><input type="color" id="thAccent" class="cpick"></div>
+          <div><label>Left team (Alpha)</label><input type="color" id="thAlpha" class="cpick"></div>
+          <div><label>Right team (Bravo)</label><input type="color" id="thBravo" class="cpick"></div>
+        </div>
+        <label>Glow strength <span id="thGlowVal"></span></label>
+        <input type="range" id="thGlow" min="0" max="200" step="10">
+        <div class="row">
+          <div><label>Matchup background pattern</label>
+            <select id="thPattern">
+              <option value="grid">Grid</option><option value="hex">Hexagons</option><option value="diagonal">Diagonal lines</option>
+              <option value="dots">Dots</option><option value="carbon">Carbon fibre</option><option value="plain">Plain</option>
+            </select></div>
+          <div><label>Map box shape</label>
+            <select id="thShape">
+              <option value="clipped">Clipped corners</option><option value="angled">Angled (all corners)</option>
+              <option value="slanted">Slanted</option><option value="rounded">Rounded</option><option value="square">Square</option>
+            </select></div>
+        </div>
+        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="thScan"> MOVING SCAN LINE ON MATCHUP SCREEN</label>
+        <div class="row" style="margin-top:10px"><button class="danger" style="flex:none" onclick="resetTheme()">Reset look to default</button></div>
+        <div class="hint">A custom matchup background (Caster branding) replaces the pattern. Changes show live on stream.</div>
+      </div>
+      <div>
+        <label>Live preview <span class="ptabs"><a id="pvM" class="on" onclick="setPreview('matchup')">Matchup</a> · <a id="pvS" onclick="setPreview('scorebug')">Scorebug</a></span></label>
+        <div class="pvbox" id="pvbox"><iframe id="pvframe" src="matchup.html?preview=1" title="Preview" scrolling="no"></iframe></div>
+      </div>
+    </div>
+  </section>
+
   <section id="teamA"></section>
   <section id="teamB"></section>
 
@@ -194,6 +242,7 @@
     $('matchupBg').innerHTML = ['<option value="">— Default —</option>']
       .concat(brands.map(f => `<option ${f === S.matchupBg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     renderBrand();
+    renderTheme(); setTimeout(fitPreview, 0);
     $('showScorebug').checked = !!S.showScorebug;
     $('stripVal').textContent = `Position: ${+S.stripY || 204}px`;
     $('teamA').innerHTML = teamHTML('teamA');
@@ -228,6 +277,7 @@
   function useProfile(i) {
     const p = S.casterProfiles[i];
     S.caster = p.name; S.casterLogo = p.logo || ''; S.matchupBg = p.bg || '';
+    if (p.theme) S.theme = Object.assign({}, THEME_DEFAULT, p.theme);
     render(); send(true);
   }
   function saveProfile() {
@@ -235,14 +285,37 @@
     if (!name) return alert('Type a caster name first.');
     S.casterProfiles = S.casterProfiles || [];
     const existing = S.casterProfiles.find(p => p.name.toLowerCase() === name.toLowerCase());
-    if (existing) { existing.name = name; existing.logo = S.casterLogo || ''; existing.bg = S.matchupBg || ''; }
-    else S.casterProfiles.push({ name, logo: S.casterLogo || '', bg: S.matchupBg || '' });
+    const th = Object.assign({}, theme());
+    if (existing) { existing.name = name; existing.logo = S.casterLogo || ''; existing.bg = S.matchupBg || ''; existing.theme = th; }
+    else S.casterProfiles.push({ name, logo: S.casterLogo || '', bg: S.matchupBg || '', theme: th });
     renderProfiles(); send(true);
   }
   function delProfile(i) {
     if (!confirm(`Remove the saved caster "${S.casterProfiles[i].name}"? (Their logo file is kept.)`)) return;
     S.casterProfiles.splice(i, 1); renderProfiles(); send(true);
   }
+
+  // ---- Look & feel ----
+  const THEME_DEFAULT = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true };
+  const PRESETS = [['Aruld blue', '#1e9bff'], ['Ice', '#22d3ee'], ['Toxic', '#39ff88'], ['Gold', '#ffb020'], ['Orange', '#ff7a1a'],
+                   ['Crimson', '#ff2d55'], ['Pink', '#ff4fd8'], ['Purple', '#a855f7'], ['White', '#e5e7eb']];
+  const theme = () => (S.theme = Object.assign({}, THEME_DEFAULT, S.theme || {}));
+  function renderTheme() {
+    const t = theme();
+    $('thAccent').value = t.accent; $('thAlpha').value = t.alpha; $('thBravo').value = t.bravo;
+    $('thGlow').value = t.glow; $('thGlowVal').textContent = `(${t.glow}%)`;
+    $('thPattern').value = t.pattern; $('thShape').value = t.shape; $('thScan').checked = t.scan !== false;
+    $('swatches').innerHTML = PRESETS.map(([n, c]) =>
+      `<button class="swatch ${c.toLowerCase() === String(t.accent).toLowerCase() ? 'on' : ''}" title="${n}" style="background:${c}" onclick="setTheme({accent:'${c}'})"></button>`).join('');
+  }
+  function setTheme(patch) { Object.assign(theme(), patch); renderTheme(); send(true); }
+  function resetTheme() { S.theme = Object.assign({}, THEME_DEFAULT); renderTheme(); send(true); }
+  function setPreview(which) {
+    $('pvframe').src = which + '.html?preview=1';
+    $('pvM').classList.toggle('on', which === 'matchup'); $('pvS').classList.toggle('on', which === 'scorebug');
+  }
+  function fitPreview() { const w = $('pvbox').clientWidth; if (w) $('pvframe').style.transform = `scale(${w / 1920})`; }
+  window.addEventListener('resize', fitPreview);
 
   function renderBrand() {
     renderProfiles();
@@ -270,6 +343,13 @@
     if (el.id === 'keyIn') return;
     if (el.id === 'event' || el.id === 'subtitle') { S[el.id] = el.value; return send(); }
     if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
+    if (el.id === 'thAccent') { theme().accent = el.value; renderTheme(); return send(); }
+    if (el.id === 'thAlpha') { theme().alpha = el.value; return send(); }
+    if (el.id === 'thBravo') { theme().bravo = el.value; return send(); }
+    if (el.id === 'thGlow') { theme().glow = Number(el.value); $('thGlowVal').textContent = `(${el.value}%)`; return send(); }
+    if (el.id === 'thPattern') { theme().pattern = el.value; return send(true); }
+    if (el.id === 'thShape') { theme().shape = el.value; return send(true); }
+    if (el.id === 'thScan') { theme().scan = el.checked; return send(true); }
     if (el.id === 'caster' || el.id === 'casterLogo') { S[el.id] = el.value; renderBrand(); return send(el.id === 'casterLogo'); }
     if (el.id === 'showCastBy') { S.showCastBy = el.checked; return send(true); }
     if (el.id === 'showScorebug') { S.showScorebug = el.checked; return send(true); }

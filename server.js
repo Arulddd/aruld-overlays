@@ -25,6 +25,7 @@ const DEFAULT_STATE = {
   showCastBy: true,
   matchupBg: PD.matchupBg || '',
   casterProfiles: PD.casterProfiles || [],
+  theme: Object.assign({ accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true }, PD.theme || {}),
   bestOf: 5,
   currentMap: 0,
   showScorebug: true,
@@ -83,7 +84,7 @@ loadLicence();
 const licensed = () => licence.ok === true;
 
 const clients = new Set();
-const CURRENT_VERSION = 7; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 8; // must match OVERLAY_VERSION in public/live.js
 const meta = new Map();
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
@@ -219,7 +220,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/clients') {
-      const list = [...meta.values()].filter(m => m.page !== 'control').map(m => ({
+      const list = [...meta.values()].filter(m => m.page !== 'control' && !/preview/.test(m.page)).map(m => ({
         page: m.page, upToDate: m.v === CURRENT_VERSION, obs: /OBS/i.test(m.ua)
       }));
       return json(res, 200, { version: CURRENT_VERSION, overlays: list });
@@ -246,7 +247,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/reset' && req.method === 'POST') {
-      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg };
+      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme };
       state = Object.assign(clone(DEFAULT_STATE), keep);
       broadcast();
       return json(res, 200, { ok: true });
