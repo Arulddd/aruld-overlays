@@ -22,6 +22,15 @@
   .chip .use .caster-name { font-size: 16px !important; }
   .chip .x { padding: 8px 9px; color: #ffb3c1; background: #0d1a2e; border-left: 1px solid var(--neon-deep); }
   .empty { color: #6f8aa6; font-size: 13px; }
+  .lock { position: fixed; inset: 0; z-index: 100; background: rgba(2,4,9,.96); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .lockbox { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--neon); box-shadow: 0 0 30px rgba(30,155,255,.35); padding: 26px; text-align: center; }
+  .lockbox h2 { margin: 14px 0 8px; font-size: 22px; letter-spacing: 4px; text-transform: uppercase; color: #fff; }
+  .lockbox p { color: #9cc0e0; line-height: 1.45; margin-bottom: 12px; }
+  .lockbox textarea { width: 100%; background: #070b12; color: #fff; border: 1px solid #1b2b44; padding: 10px; font: 600 14px monospace; resize: vertical; }
+  .lockbox textarea:focus { outline: none; border-color: var(--neon); }
+  .lockbox button { margin-top: 12px; width: 100%; padding: 12px; font-size: 16px; }
+  .keymsg { min-height: 20px; margin-top: 8px; color: #ff8fa3; font-weight: 700; }
+  .lockfoot { margin-top: 14px; font-size: 13px; color: #6f8aa6; }
   .brandline { display: inline-flex; align-items: flex-end; gap: 1px; }
   .brandline .poss { padding-bottom: 4px; margin-left: -2px; }
   .ubanner { margin: -4px 0 10px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -65,6 +74,17 @@
 <body>
 <h1><span class="brandline"><span class="aruld-mark" role="img" aria-label="Aruld"></span><span class="poss">'s Caster Control Panel</span></span> <span id="conn" class="bad">OFFLINE</span></h1>
 
+<div id="lock" class="lock" style="display:none">
+  <div class="lockbox">
+    <div class="aruld-mark" style="height:60px"></div>
+    <h2>Enter your licence key</h2>
+    <p>This control panel needs a personal licence key from Aruld. Paste the whole key below - it starts with <b>ARULD-</b>.</p>
+    <textarea id="keyIn" rows="4" placeholder="ARULD-..." spellcheck="false"></textarea>
+    <div id="keyMsg" class="keymsg"></div>
+    <button class="primary" id="keyBtn" onclick="activate()">Activate</button>
+    <div class="lockfoot">Don't have a key? Ask Aruld for one.</div>
+  </div>
+</div>
 <div id="updateBanner" class="ubanner" style="display:none"></div>
 <div id="overlayStatus" class="ostatus">Checking overlays…</div>
 <div class="grid">
@@ -134,7 +154,7 @@
   </section>
 </div>
 
-<div class="ver"><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div></div>
+<div class="ver"><div id="licLine"></div><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div></div>
 
 <input type="file" id="file" accept="image/*" style="display:none">
 
@@ -247,6 +267,7 @@
 
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.id === 'keyIn') return;
     if (el.id === 'event' || el.id === 'subtitle') { S[el.id] = el.value; return send(); }
     if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
     if (el.id === 'caster' || el.id === 'casterLogo') { S[el.id] = el.value; renderBrand(); return send(el.id === 'casterLogo'); }
@@ -396,12 +417,41 @@
     es.onerror = () => { $('conn').textContent = 'OFFLINE'; $('conn').className = 'bad'; };
   }
 
+  // ---- Licence ----
+  let licWaiter = null;
+  function showLock(reason) {
+    $('lock').style.display = 'flex';
+    $('keyMsg').textContent = reason && !/No licence key entered/.test(reason) ? reason : '';
+    setTimeout(() => $('keyIn').focus(), 50);
+  }
+  async function activate() {
+    const key = $('keyIn').value.trim();
+    if (!key) { $('keyMsg').textContent = 'Paste your key first.'; return; }
+    $('keyBtn').disabled = true; $('keyMsg').textContent = '';
+    try {
+      const r = await (await fetch('/api/licence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) })).json();
+      if (!r.ok) { $('keyMsg').textContent = r.reason; return; }
+      $('lock').style.display = 'none';
+      if (licWaiter) { licWaiter(); licWaiter = null; } else location.reload();
+    } catch { $('keyMsg').textContent = 'Could not reach the overlay server - is the black window open?'; }
+    finally { $('keyBtn').disabled = false; }
+  }
+  async function getLicence() { return await (await fetch('/api/licence')).json(); }
+  function showLicLine(l) { $('licLine').textContent = l.ok ? `Licensed to ${l.name}` : ''; }
+  setInterval(async () => {   // notice if a key gets switched off while the panel is open
+    try { const l = await getLicence(); showLicLine(l); if (!l.ok && $('lock').style.display === 'none') showLock(l.reason); } catch {}
+  }, 60 * 1000);
+
   (async () => {
     // Keep trying until the server answers (it may still be starting up)
+    let lic;
     while (true) {
-      try { S = await (await fetch('/api/state')).json(); break; }
+      try { lic = await getLicence(); break; }
       catch { $('conn').textContent = 'CONNECTING…'; await new Promise(r => setTimeout(r, 1000)); }
     }
+    if (!lic.ok) { showLock(lic.reason); await new Promise(res => licWaiter = res); lic = await getLicence(); }
+    showLicLine(lic);
+    S = await (await fetch('/api/state')).json();
     logos = await (await fetch('/api/logos')).json();
     mapImgs = await (await fetch('/api/files?dir=maps')).json();
     brands = await (await fetch('/api/files?dir=brand')).json();

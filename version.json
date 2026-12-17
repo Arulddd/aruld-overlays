@@ -1,6 +1,6 @@
 {
-  "version": "1.1.3",
-  "notes": "Fixes copies that didn't get the new control panel heading. Adds a 're-download' repair link, and checks for updates every 5 minutes.",
+  "version": "1.2.0",
+  "notes": "Licence keys: each caster now needs a personal key from Aruld. Enter it once when the control panel asks.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",

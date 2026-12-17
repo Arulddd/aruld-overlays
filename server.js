@@ -49,10 +49,44 @@ try {
 
 // Changes every time the server starts, so open overlays know to reload fresh files
 const BOOT_ID = Date.now().toString(36);
+// ---------------------------------------------------------------------------
+// Licence keys. Each caster gets a personal key from Aruld, signed with Aruld's private
+// key (which never leaves Aruld's PC). This copy can check a key is genuine with the
+// public key below, but cannot create keys. Keys can be switched off via revoked.json
+// on GitHub. Without a valid key the control panel is locked and nothing can be changed.
+// ---------------------------------------------------------------------------
+const crypto = require('crypto');
+const LICENCE_PUBLIC_KEY = crypto.createPublicKey({ key: Buffer.from('MCowBQYDK2VwAyEAQd5QTxNk30uI5HR8DMUQI4r2/4k24aNk5BAOdI7ejf4=', 'base64'), format: 'der', type: 'spki' });
+const LICENCE_FILE = path.join(__dirname, 'licence.json');
+const REVOKED_CACHE = path.join(__dirname, '.revoked.json');
+let revokedIds = []; try { revokedIds = JSON.parse(fs.readFileSync(REVOKED_CACHE, 'utf8')).revoked || []; } catch {}
+function checkKey(key) {
+  const k = String(key || '').trim().replace(/\s+/g, '');
+  const m = /^ARULD-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(k);
+  if (!m) return { ok: false, reason: 'That doesn\'t look like a licence key. Paste the whole key, starting with ARULD-' };
+  let info;
+  try {
+    const good = crypto.verify(null, Buffer.from(m[1], 'base64url'), LICENCE_PUBLIC_KEY, Buffer.from(m[2], 'base64url'));
+    if (!good) return { ok: false, reason: 'This key isn\'t valid. Check it was copied exactly, or ask Aruld for a key.' };
+    info = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8'));
+  } catch { return { ok: false, reason: 'This key isn\'t valid. Check it was copied exactly, or ask Aruld for a key.' }; }
+  if (revokedIds.includes(info.id)) return { ok: false, revoked: true, name: info.n, reason: `This key (${info.n}) has been switched off. Contact Aruld.` };
+  return { ok: true, name: info.n, id: info.id, issued: info.d, key: k };
+}
+let licence = { ok: false, reason: 'No licence key entered yet.' };
+function loadLicence() {
+  try { licence = checkKey(JSON.parse(fs.readFileSync(LICENCE_FILE, 'utf8')).key); }
+  catch { licence = { ok: false, reason: 'No licence key entered yet.' }; }
+  return licence;
+}
+loadLicence();
+const licensed = () => licence.ok === true;
+
 const clients = new Set();
 const CURRENT_VERSION = 7; // must match OVERLAY_VERSION in public/live.js
 const meta = new Map();
 function broadcast() {
+  if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
   const msg = `data: ${JSON.stringify(state)}\n\n`;
   for (const res of clients) res.write(msg);
   fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {});
@@ -115,6 +149,14 @@ async function checkForUpdate() {
     updateInfo = Object.assign(updateInfo, { latest: remote.version, notes: remote.notes || '',
       available: newer(remote.version, updateInfo.current), checked: new Date().toISOString(), error: '' });
   } catch (e) { updateInfo.error = 'Could not check for updates (' + e.message + ')'; }
+  // switched-off keys (optional file on GitHub)
+  try {
+    const rv = JSON.parse((await fetchBuf(base + '/revoked.json', 256 * 1024)).toString('utf8'));
+    revokedIds = Array.isArray(rv.revoked) ? rv.revoked.map(String) : [];
+    fs.writeFileSync(REVOKED_CACHE, JSON.stringify({ revoked: revokedIds }));
+    const was = licence.ok; loadLicence();
+    if (was && !licence.ok) console.log('  ' + licence.reason);
+  } catch { /* no revoked.json yet, or offline - keep the last known list */ }
   return updateInfo;
 }
 let updating = false;
@@ -150,6 +192,24 @@ async function applyUpdate(force = false) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
+    if (url.pathname === '/api/licence' && req.method === 'GET') {
+      return json(res, 200, { ok: licence.ok, name: licence.name || '', reason: licence.ok ? '' : licence.reason, revoked: !!licence.revoked });
+    }
+    if (url.pathname === '/api/licence' && req.method === 'POST') {
+      const { key } = JSON.parse(await readBody(req, 64 * 1024));
+      const r = checkKey(key);
+      if (!r.ok) return json(res, 400, { ok: false, reason: r.reason });
+      fs.writeFileSync(LICENCE_FILE, JSON.stringify({ key: r.key }, null, 2));
+      licence = r; broadcast();
+      console.log(`  Licensed to ${r.name}`);
+      return json(res, 200, { ok: true, name: r.name });
+    }
+    // Everything below needs a valid licence (updates above/below still work so fixes can arrive)
+    const isUpdate = url.pathname.startsWith('/api/update');
+    if (url.pathname.startsWith('/api/') && !isUpdate && !licensed() && !(url.pathname === '/api/events')) {
+      return json(res, 403, { error: 'licence', reason: licence.reason });
+    }
+
     if (url.pathname === '/api/state' && req.method === 'GET') return json(res, 200, state);
 
     if (url.pathname === '/api/state' && req.method === 'POST') {
@@ -195,7 +255,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
       res.write(`event: boot\ndata: ${BOOT_ID}\n\n`);
-      res.write(`data: ${JSON.stringify(state)}\n\n`);
+      if (licensed()) res.write(`data: ${JSON.stringify(state)}\n\n`);
       clients.add(res);
       meta.set(res, { page: url.searchParams.get('page') || 'old overlay', v: Number(url.searchParams.get('v')) || 0, ua: req.headers['user-agent'] || '' });
       const ping = setInterval(() => res.write(': ping\n\n'), 15000);
@@ -253,6 +313,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('  ---------------------------------------------');
   console.log('  Leave this window open while you stream.');
   console.log(`  Version ${readLocalVersion().version}`);
+  console.log(licensed() ? `  Licensed to ${licence.name}` : '  Not licensed yet - enter your key in the control panel.');
   checkForUpdate().then(u => {
     if (u.available) console.log(`  >> Update available: v${u.latest} - open the control panel and press "Update now".`);
   });
