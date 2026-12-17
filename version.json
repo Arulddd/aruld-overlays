@@ -1,6 +1,6 @@
 {
-  "version": "1.3.0",
-  "notes": "New Look & feel section: choose your colours, matchup background pattern, map box shape, glow strength and scan line - with a live preview. Saved with your caster profile.",
+  "version": "1.4.0",
+  "notes": "Matchup layout options: choose the order of the header, VS block and maps, a compact VS style, and show/hide the header. Background image upload moved into Look & feel.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",

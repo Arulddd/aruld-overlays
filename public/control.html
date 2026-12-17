@@ -130,9 +130,6 @@
         <button style="flex:none" onclick="pickBrand()">Upload…</button>
         <div class="brandprev" id="brandPrev"></div></div></div>
     </div>
-    <label>Matchup screen background (optional, 1920x1080 image)</label>
-    <div class="row"><select id="matchupBg"></select>
-      <button style="flex:none" onclick="pickBg()">Upload…</button></div>
     <label>Saved casters (click to switch)</label>
     <div class="profiles" id="profiles"></div>
     <div class="row" style="margin-top:8px"><button style="flex:none" onclick="saveProfile()">★ Save current as a caster profile</button></div>
@@ -165,9 +162,27 @@
               <option value="slanted">Slanted</option><option value="rounded">Rounded</option><option value="square">Square</option>
             </select></div>
         </div>
+        <label>Matchup background image <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(optional, 1920x1080 - replaces the pattern)</span></label>
+        <div class="row"><select id="matchupBg"></select>
+          <button style="flex:none" onclick="pickBg()">Upload…</button></div>
+        <label>Matchup layout (top to bottom)</label>
+        <select id="thLayout">
+          <option value="hvm">Header · VS · Maps (standard)</option>
+          <option value="hmv">Header · Maps · VS</option>
+          <option value="vhm">VS · Header · Maps</option>
+          <option value="vmh">VS · Maps · Header</option>
+          <option value="mvh">Maps · VS · Header</option>
+          <option value="mhv">Maps · Header · VS</option>
+        </select>
+        <div class="row">
+          <div><label>VS block style</label>
+            <select id="thVs"><option value="full">Full (big logos)</option><option value="compact">Compact (one slim row)</option></select></div>
+          <div><label>Header (logo + event title)</label>
+            <select id="thHeader"><option value="on">Show</option><option value="off">Hide</option></select></div>
+        </div>
         <label class="toggle" style="margin-top:10px"><input type="checkbox" id="thScan"> MOVING SCAN LINE ON MATCHUP SCREEN</label>
         <div class="row" style="margin-top:10px"><button class="danger" style="flex:none" onclick="resetTheme()">Reset look to default</button></div>
-        <div class="hint">A custom matchup background (Caster branding) replaces the pattern. Changes show live on stream.</div>
+        <div class="hint">Changes show live on stream. Everything here is saved when you save your caster profile.</div>
       </div>
       <div>
         <label>Live preview <span class="ptabs"><a id="pvM" class="on" onclick="setPreview('matchup')">Matchup</a> · <a id="pvS" onclick="setPreview('scorebug')">Scorebug</a></span></label>
@@ -296,7 +311,7 @@
   }
 
   // ---- Look & feel ----
-  const THEME_DEFAULT = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true };
+  const THEME_DEFAULT = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full' };
   const PRESETS = [['Aruld blue', '#1e9bff'], ['Ice', '#22d3ee'], ['Toxic', '#39ff88'], ['Gold', '#ffb020'], ['Orange', '#ff7a1a'],
                    ['Crimson', '#ff2d55'], ['Pink', '#ff4fd8'], ['Purple', '#a855f7'], ['White', '#e5e7eb']];
   const theme = () => (S.theme = Object.assign({}, THEME_DEFAULT, S.theme || {}));
@@ -305,11 +320,12 @@
     $('thAccent').value = t.accent; $('thAlpha').value = t.alpha; $('thBravo').value = t.bravo;
     $('thGlow').value = t.glow; $('thGlowVal').textContent = `(${t.glow}%)`;
     $('thPattern').value = t.pattern; $('thShape').value = t.shape; $('thScan').checked = t.scan !== false;
+    $('thLayout').value = t.layout || 'hvm'; $('thVs').value = t.vs || 'full'; $('thHeader').value = t.header === false ? 'off' : 'on';
     $('swatches').innerHTML = PRESETS.map(([n, c]) =>
       `<button class="swatch ${c.toLowerCase() === String(t.accent).toLowerCase() ? 'on' : ''}" title="${n}" style="background:${c}" onclick="setTheme({accent:'${c}'})"></button>`).join('');
   }
   function setTheme(patch) { Object.assign(theme(), patch); renderTheme(); send(true); }
-  function resetTheme() { S.theme = Object.assign({}, THEME_DEFAULT); renderTheme(); send(true); }
+  function resetTheme() { S.theme = Object.assign({}, THEME_DEFAULT); S.matchupBg = ''; $('matchupBg').value = ''; renderTheme(); send(true); }
   function setPreview(which) {
     $('pvframe').src = which + '.html?preview=1';
     $('pvM').classList.toggle('on', which === 'matchup'); $('pvS').classList.toggle('on', which === 'scorebug');
@@ -350,6 +366,9 @@
     if (el.id === 'thPattern') { theme().pattern = el.value; return send(true); }
     if (el.id === 'thShape') { theme().shape = el.value; return send(true); }
     if (el.id === 'thScan') { theme().scan = el.checked; return send(true); }
+    if (el.id === 'thLayout') { theme().layout = el.value; return send(true); }
+    if (el.id === 'thVs') { theme().vs = el.value; return send(true); }
+    if (el.id === 'thHeader') { theme().header = el.value === 'on'; return send(true); }
     if (el.id === 'caster' || el.id === 'casterLogo') { S[el.id] = el.value; renderBrand(); return send(el.id === 'casterLogo'); }
     if (el.id === 'showCastBy') { S.showCastBy = el.checked; return send(true); }
     if (el.id === 'showScorebug') { S.showScorebug = el.checked; return send(true); }

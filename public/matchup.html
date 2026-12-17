@@ -35,13 +35,13 @@
   .scan { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgba(var(--neon-rgb), .08) 50%, transparent 100%); height: 220px; animation: scan 7s linear infinite; pointer-events: none; }
   @keyframes scan { from { transform: translateY(-240px); } to { transform: translateY(1100px); } }
 
-  header { position: absolute; top: 30px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+  header { display: flex; flex-direction: column; align-items: center; }
   header #casterMark { height: 105px; display: flex; align-items: center; }
   header .caster-logo { filter: drop-shadow(0 0 18px rgba(var(--neon-rgb), calc(.55 * var(--gk)))); max-width: 700px; }
   .event { margin-top: 6px; font-weight: 700; font-size: 30px; letter-spacing: 10px; text-transform: uppercase; color: #fff; }
   .subtitle { margin-top: 0; font-weight: 600; font-size: 20px; letter-spacing: 6px; text-transform: uppercase; color: var(--neon-bright); }
 
-  .versus { position: absolute; top: 242px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 50px; }
+  .versus { display: flex; justify-content: center; align-items: center; gap: 50px; }
   .side { width: 440px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .side .logo-wrap { width: 150px; height: 150px; display: flex; align-items: center; justify-content: center;
     filter: drop-shadow(0 0 24px rgba(var(--neon-rgb), calc(.5 * var(--gk)))); animation: float 5s ease-in-out infinite; }
@@ -57,7 +57,33 @@
   .score .lead { color: var(--neon-bright); text-shadow: var(--glow); }
   .bo { margin-top: 2px; font-weight: 700; font-size: 17px; letter-spacing: 5px; color: var(--label); }
 
-  .maps { position: absolute; bottom: 44px; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; }
+  .maps { display: flex; justify-content: center; gap: 22px; }
+
+  /* Layout: the three blocks stack top-to-bottom in the order chosen in the control panel */
+  #stage { position: absolute; left: 0; right: 0; top: 30px; bottom: 40px; display: flex; flex-direction: column;
+    align-items: stretch; justify-content: space-between; }
+  body[data-layout="hvm"] header { order: 1; } body[data-layout="hvm"] .versus { order: 2; } body[data-layout="hvm"] .maps { order: 3; }
+  body[data-layout="hmv"] header { order: 1; } body[data-layout="hmv"] .maps { order: 2; } body[data-layout="hmv"] .versus { order: 3; }
+  body[data-layout="vhm"] .versus { order: 1; } body[data-layout="vhm"] header { order: 2; } body[data-layout="vhm"] .maps { order: 3; }
+  body[data-layout="vmh"] .versus { order: 1; } body[data-layout="vmh"] .maps { order: 2; } body[data-layout="vmh"] header { order: 3; }
+  body[data-layout="mhv"] .maps { order: 1; } body[data-layout="mhv"] header { order: 2; } body[data-layout="mhv"] .versus { order: 3; }
+  body[data-layout="mvh"] .maps { order: 1; } body[data-layout="mvh"] .versus { order: 2; } body[data-layout="mvh"] header { order: 3; }
+  body[data-header="off"] header { display: none; }
+
+  /* Compact VS: one slim row */
+  body[data-vs="compact"] .versus { gap: 36px; }
+  body[data-vs="compact"] .side { flex-direction: row; width: 600px; gap: 22px; }
+  body[data-vs="compact"] .side.a { justify-content: flex-end; }
+  body[data-vs="compact"] .side.b { flex-direction: row-reverse; justify-content: flex-end; }
+  body[data-vs="compact"] .side .logo-wrap { width: 96px; height: 96px; animation: none; }
+  body[data-vs="compact"] .side .logo-wrap > * { width: 96px !important; height: 96px !important; font-size: 36px !important; }
+  body[data-vs="compact"] .side .tname { width: auto; max-width: 440px; font-size: 40px; }
+  body[data-vs="compact"] .side.a .tname { text-align: right; }
+  body[data-vs="compact"] .side.b .tname { text-align: left; }
+  body[data-vs="compact"] .side .ttag { display: none; }
+  body[data-vs="compact"] .vs { display: none; }
+  body[data-vs="compact"] .score { margin-top: 0; font-size: 76px; }
+
   .card {
     width: 320px; height: 490px; position: relative; padding: 0;
     background: linear-gradient(180deg, var(--tint-darker) 0%, #05080e 100%);
@@ -94,9 +120,10 @@
   .card.done::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--neon); box-shadow: var(--glow); }
 </style>
 </head>
-<body data-pattern="grid" data-shape="clipped" data-scan="on">
+<body data-pattern="grid" data-shape="clipped" data-scan="on" data-layout="hvm" data-header="on" data-vs="full">
 <div class="pattern"></div>
 <div class="scan"></div>
+<div id="stage">
 <header>
   <div id="casterMark"></div>
   <div class="event" id="event"></div>
@@ -122,6 +149,7 @@
 </div>
 
 <div class="maps" id="maps"></div>
+</div>
 
 <script src="live.js"></script>
 <script>
@@ -170,7 +198,8 @@
         <div class="status">${status}</div></div></div>`;
     }).join('');
     document.querySelectorAll('.card .mode').forEach(el => fitText(el, 46, 26));
-    fitText($('nameA'), 36, 22); fitText($('nameB'), 36, 22);
+    const compact = document.body.dataset.vs === 'compact';
+    fitText($('nameA'), compact ? 40 : 36, 22); fitText($('nameB'), compact ? 40 : 36, 22);
   });
 </script>
 </body>

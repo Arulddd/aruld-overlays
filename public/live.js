@@ -1,7 +1,7 @@
 // Shared live-update helper for the overlays.
 // Connects to the local server and calls onState(state) on every change.
 // Bump this whenever the overlay files change
-const OVERLAY_VERSION = 8;
+const OVERLAY_VERSION = 9;
 
 function connectLive(onState) {
   let es;
@@ -52,7 +52,7 @@ function fitText(el, maxPx, minPx) {
 }
 
 // ---- Look & feel (colours, pattern, card shape, glow) ----
-const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true };
+const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full' };
 function hexRgb(h) {
   h = String(h || '').replace('#', '');
   if (h.length === 3) h = h.split('').map(c => c + c).join('');
@@ -87,6 +87,9 @@ function applyTheme(theme) {
     document.body.dataset.pattern = t.pattern || 'grid';
     document.body.dataset.shape = t.shape || 'clipped';
     document.body.dataset.scan = t.scan === false ? 'off' : 'on';
+    document.body.dataset.layout = /^(?=.*h)(?=.*v)(?=.*m)[hvm]{3}$/.test(t.layout) ? t.layout : 'hvm';
+    document.body.dataset.header = t.header === false ? 'off' : 'on';
+    document.body.dataset.vs = t.vs === 'compact' ? 'compact' : 'full';
   };
   document.body ? apply() : document.addEventListener('DOMContentLoaded', apply);
 }

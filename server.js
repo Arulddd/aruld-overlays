@@ -25,7 +25,7 @@ const DEFAULT_STATE = {
   showCastBy: true,
   matchupBg: PD.matchupBg || '',
   casterProfiles: PD.casterProfiles || [],
-  theme: Object.assign({ accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true }, PD.theme || {}),
+  theme: Object.assign({ accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full' }, PD.theme || {}),
   bestOf: 5,
   currentMap: 0,
   showScorebug: true,
@@ -84,7 +84,7 @@ loadLicence();
 const licensed = () => licence.ok === true;
 
 const clients = new Set();
-const CURRENT_VERSION = 8; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 9; // must match OVERLAY_VERSION in public/live.js
 const meta = new Map();
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
