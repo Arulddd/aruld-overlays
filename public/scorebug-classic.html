@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scorebug (classic)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  #bug {
+    position: absolute; top: 18px; left: 50%; transform: translate(-50%, 0);
+    display: flex; flex-direction: column; align-items: center;
+    transition: transform .55s cubic-bezier(.2,.9,.2,1), opacity .4s;
+  }
+  #bug.hidden { transform: translate(-50%, -160%); opacity: 0; }
+
+  .row { display: flex; align-items: stretch; height: 68px; filter: drop-shadow(0 0 10px rgba(30,155,255,.45)); }
+
+  .team {
+    width: 480px; display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(180deg, #0c1422 0%, #04060a 100%);
+    border-top: 2px solid var(--neon); border-bottom: 2px solid var(--neon);
+    position: relative;
+  }
+  .team.a { clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); padding-left: 34px; border-left: 2px solid var(--neon); }
+  .team.b { clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 100%, 0 100%); padding-right: 34px; flex-direction: row-reverse; }
+  .team .name {
+    flex: 1; font-weight: 700; font-size: 30px; letter-spacing: 1.5px; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; min-width: 0;
+  }
+  .team.b .name { text-align: right; }
+  .team .logo { flex: none; }
+  .team .mapscore {
+    flex: none; width: 92px; height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 54px; padding-top: 6px; color: #fff;
+    background: linear-gradient(180deg, rgba(30,155,255,.22), rgba(30,155,255,.05));
+  }
+  .team.a .mapscore { border-left: 1px solid var(--line); }
+  .team.b .mapscore { border-right: 1px solid var(--line); }
+
+  .center {
+    width: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #0a4fd6 0%, #062a73 100%);
+    border-top: 2px solid var(--neon-bright); border-bottom: 2px solid var(--neon-bright);
+    box-shadow: inset 0 0 22px rgba(92,200,255,.45);
+  }
+  .series { display: flex; align-items: center; gap: 14px; font-size: 50px; padding-top: 6px; text-shadow: var(--glow); }
+  .series .dash { font-size: 30px; opacity: .7; }
+
+  .strip {
+    margin-top: -2px; height: 34px; padding: 0 34px;
+    display: flex; align-items: center; gap: 16px;
+    background: #04060a; border: 2px solid var(--neon); border-top: none;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 18px 100%);
+    font-weight: 700; font-size: 19px; letter-spacing: 2.5px; text-transform: uppercase; color: #bfe3ff;
+  }
+  .strip .sep { width: 6px; height: 6px; background: var(--neon); transform: rotate(45deg); box-shadow: var(--glow); }
+  .strip .mode { color: #fff; }
+  .pips { display: flex; gap: 6px; }
+  .pip { width: 22px; height: 8px; background: #16243a; transform: skewX(-20deg); }
+  .pip.A, .pip.B { background: var(--neon); box-shadow: var(--glow); }
+  .pip.live { background: #fff; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+
+  .caster {
+    margin-top: 6px; display: flex; align-items: center; gap: 8px;
+    font-size: 13px; letter-spacing: 3px; color: #7fb6e6; font-weight: 700;
+  }
+  .caster.off { display: none; }
+  .caster .caster-logo { max-width: 220px; }
+
+  .bump { animation: bump .6s ease-out; }
+  @keyframes bump { 0% { transform: scale(1.35); color: var(--neon-bright); } 100% { transform: scale(1); } }
+</style>
+</head>
+<body>
+<div id="bug" class="hidden">
+  <div class="row">
+    <div class="team a">
+      <div class="logo" id="logoA"></div>
+      <div class="name" id="nameA"></div>
+      <div class="mapscore num" id="msA">0</div>
+    </div>
+    <div class="center">
+      <div class="series num"><span id="sA">0</span><span class="dash">–</span><span id="sB">0</span></div>
+    </div>
+    <div class="team b">
+      <div class="logo" id="logoB"></div>
+      <div class="name" id="nameB"></div>
+      <div class="mapscore num" id="msB">0</div>
+    </div>
+  </div>
+  <div class="strip">
+    <span id="mapNo">MAP 1</span><span class="sep"></span>
+    <span class="mode" id="mode">HARDPOINT</span><span class="sep" id="mapSep"></span>
+    <span id="mapName"></span><span class="sep"></span>
+    <div class="pips" id="pips"></div><span class="sep"></span>
+    <span id="bo">BO5</span>
+  </div>
+  <div class="caster" id="castBy">CAST BY <span id="casterMark"></span></div>
+</div>
+
+<script src="live.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let prev = {};
+  function setNum(id, val) {
+    const el = $(id);
+    if (String(prev[id]) !== String(val)) {
+      el.textContent = val;
+      if (prev[id] !== undefined) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+      prev[id] = val;
+    }
+  }
+  connectLive(s => {
+    $('bug').classList.toggle('hidden', !s.showScorebug);
+    $('castBy').classList.toggle('off', s.showCastBy === false);
+    const ck = (s.casterLogo || '') + '|' + (s.caster || '');
+    if (prev.caster !== ck) { $('casterMark').innerHTML = casterHTML(s, 34); prev.caster = ck; }
+    $('nameA').textContent = s.teamA.name;
+    $('nameB').textContent = s.teamB.name;
+    fitText($('nameA'), 30, 18); fitText($('nameB'), 30, 18);
+    $('logoA').innerHTML = logoHTML(s.teamA, 50);
+    $('logoB').innerHTML = logoHTML(s.teamB, 50);
+    const sc = seriesScore(s);
+    setNum('sA', sc.a); setNum('sB', sc.b);
+    setNum('msA', s.teamA.mapScore ?? 0); setNum('msB', s.teamB.mapScore ?? 0);
+    const m = s.maps[s.currentMap] || {};
+    $('mapNo').textContent = `MAP ${s.currentMap + 1}`;
+    $('mode').textContent = m.mode || '';
+    $('mapName').textContent = m.map || '';
+    $('mapName').style.display = $('mapSep').style.display = m.map ? '' : 'none';
+    $('bo').textContent = `BO${s.maps.length}`;
+    $('pips').innerHTML = s.maps.map((mp, i) =>
+      `<div class="pip ${mp.winner || (i === s.currentMap ? 'live' : '')}"></div>`).join('');
+  });
+</script>
+</body>
+</html>
