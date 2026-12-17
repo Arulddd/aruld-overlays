@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Panel</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  html, body { width: auto; height: auto; min-height: 100%; overflow: auto; background: #04060a; }
+  body { padding: 14px; font-size: 15px; }
+  h1 { display: flex; align-items: center; gap: 12px; font-size: 18px; letter-spacing: 4px; text-transform: uppercase; color: #7fb6e6; margin-bottom: 12px; }
+  h1 .caster-logo { height: 34px; max-width: 160px; }
+  .brandprev { flex: none !important; width: 150px; height: 40px; display: flex; align-items: center; justify-content: center; background: #03070d; border: 1px solid #1b2b44; overflow: hidden; }
+  .brandprev .caster-logo { max-width: 140px; }
+  .profiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: flex; border: 1px solid var(--neon-deep); }
+  .chip.on { border-color: #5cc8ff; box-shadow: 0 0 8px rgba(30,155,255,.6); }
+  .chip button { border: none; display: flex; align-items: center; gap: 8px; }
+  .chip.on button.use { background: linear-gradient(180deg, #1e9bff, #0a4fd6); color: #fff; }
+  .chip .use .caster-logo { max-width: 90px; }
+  .chip .use .caster-name { font-size: 16px !important; }
+  .chip .x { padding: 8px 9px; color: #ffb3c1; background: #0d1a2e; border-left: 1px solid var(--neon-deep); }
+  .empty { color: #6f8aa6; font-size: 13px; }
+  .ubanner { margin: -4px 0 10px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: linear-gradient(90deg, rgba(30,155,255,.25), rgba(30,155,255,.08)); border: 1px solid var(--neon); font-size: 15px; }
+  .ubanner b { color: #fff; letter-spacing: 1px; } .ubanner .notes { color: #bfe3ff; flex: 1; min-width: 200px; }
+  .ubanner.err { background: rgba(255,92,122,.12); border-color: #7a2233; }
+  .ver { margin-top: 14px; text-align: center; font-size: 12px; letter-spacing: 2px; color: #4d6a88; }
+  .ver a { color: #7fb6e6; cursor: pointer; text-decoration: underline; }
+  .ostatus { margin: -4px 0 12px; padding: 8px 12px; border: 1px solid #1b2b44; background: var(--panel); font-size: 14px; letter-spacing: 1px; line-height: 1.5; }
+  .ostatus .ok { color: #5cffb0; } .ostatus .bad { color: #ff8fa3; font-weight: 700; } .ostatus .dim { color: #6f8aa6; }
+  #conn { margin-left: auto; font-size: 12px; letter-spacing: 2px; padding: 3px 8px; border: 1px solid; }
+  #conn.ok { color: #5cffb0; border-color: #5cffb0; } #conn.bad { color: #ff5c7a; border-color: #ff5c7a; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @media (min-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .wide { grid-column: 1 / -1; } }
+  section { background: var(--panel); border: 1px solid rgba(30,155,255,.3); padding: 12px; }
+  section h2 { font-size: 13px; letter-spacing: 4px; text-transform: uppercase; color: var(--neon-bright); margin-bottom: 10px; }
+  label { display: block; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #7fb6e6; margin: 8px 0 3px; }
+  input, select { width: 100%; background: #070b12; color: #fff; border: 1px solid #1b2b44; padding: 7px 8px; font: 600 15px 'Rajdhani', sans-serif; }
+  input:focus, select:focus { outline: none; border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon); }
+  .row { display: flex; gap: 8px; align-items: end; } .row > * { flex: 1; min-width: 0; }
+  button { cursor: pointer; background: #0d1a2e; color: #dff0ff; border: 1px solid var(--neon-deep); padding: 8px 10px; font: 700 14px 'Rajdhani', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; }
+  button:hover { background: #12305a; border-color: var(--neon); }
+  button.primary { background: linear-gradient(180deg, #1e9bff, #0a4fd6); border-color: #5cc8ff; color: #fff; }
+  button.danger { border-color: #7a2233; color: #ffb3c1; }
+  .score { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .score input { width: 90px; flex: none; text-align: center; font: 600 32px 'Teko', sans-serif; padding: 2px; }
+  .score button { flex: none; min-width: 46px; font-size: 16px; }
+  .maptab { display: flex; gap: 6px; flex-wrap: wrap; }
+  .maptab button.on { background: var(--neon); color: #000; border-color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; letter-spacing: 2px; color: #7fb6e6; text-align: left; padding: 4px; font-weight: 700; }
+  td { padding: 3px; }
+  tr.cur td { background: rgba(30,155,255,.12); }
+  .hint { font-size: 13px; color: #6f8aa6; margin-top: 8px; line-height: 1.35; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 2px; }
+  .toggle input { width: 20px; height: 20px; }
+  .series { font: 600 40px 'Teko', sans-serif; text-align: center; color: #fff; }
+  .thumb { flex: none !important; width: 64px; height: 36px; background: #03070d center / cover no-repeat; border: 1px solid #1b2b44; }
+</style>
+</head>
+<body>
+<h1><span id="hdrMark"></span>Control Panel <span id="conn" class="bad">OFFLINE</span></h1>
+
+<div id="updateBanner" class="ubanner" style="display:none"></div>
+<div id="overlayStatus" class="ostatus">Checking overlays…</div>
+<div class="grid">
+  <section class="wide">
+    <h2>Broadcast</h2>
+    <div class="row">
+      <div><label>Event title</label><input id="event"></div>
+      <div><label>Subtitle (division / week)</label><input id="subtitle"></div>
+    </div>
+    <label>Map bar position (Codcaster scorebug) - make it meet the bottom of the game's score box</label>
+    <div class="row" style="align-items:center">
+      <button style="flex:none" onclick="setStrip(204)">Tall score box (with "Best of" row)</button>
+      <button style="flex:none" onclick="setStrip(172)">Short score box (no "Best of" row)</button>
+      <button style="flex:none" onclick="setStrip((+S.stripY||204) - 2)">▲ Up</button>
+      <button style="flex:none" onclick="setStrip((+S.stripY||204) + 2)">▼ Down</button>
+      <span class="hint" style="margin:0" id="stripVal"></span>
+    </div>
+    <div class="row" style="margin-top:10px;align-items:center">
+      <label class="toggle" style="margin:0"><input type="checkbox" id="showScorebug"> SHOW SCOREBUG</label>
+      <div class="series" id="series">0 – 0</div>
+      <button onclick="swapTeams()">⇄ Swap sides</button>
+    </div>
+  </section>
+
+  <section class="wide">
+    <h2>Caster branding</h2>
+    <div class="row">
+      <div><label>Caster name (shown if no logo)</label><input id="caster"></div>
+      <div style="flex:1.4"><label>Caster logo</label>
+        <div class="row"><select id="casterLogo"></select>
+        <button style="flex:none" onclick="pickBrand()">Upload…</button>
+        <div class="brandprev" id="brandPrev"></div></div></div>
+    </div>
+    <label>Matchup screen background (optional, 1920x1080 image)</label>
+    <div class="row"><select id="matchupBg"></select>
+      <button style="flex:none" onclick="pickBg()">Upload…</button></div>
+    <label>Saved casters (click to switch)</label>
+    <div class="profiles" id="profiles"></div>
+    <div class="row" style="margin-top:8px"><button style="flex:none" onclick="saveProfile()">★ Save current as a caster profile</button></div>
+    <label class="toggle" style="margin-top:10px"><input type="checkbox" id="showCastBy"> SHOW "CAST BY" ON SCOREBUG</label>
+    <div class="hint">Tip: a PNG with a transparent background looks best over gameplay.</div>
+  </section>
+
+  <section id="teamA"></section>
+  <section id="teamB"></section>
+
+  <section class="wide">
+    <h2>Current map</h2>
+    <div class="maptab" id="maptab"></div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:.7"><label>Final score (left team first)</label><input id="finalScore" placeholder="e.g. 250-198 or 6-4"></div>
+      <button class="primary" onclick="endMap('A')" id="winA">Map won by A</button>
+      <button class="primary" onclick="endMap('B')" id="winB">Map won by B</button>
+    </div>
+    <div class="hint">When a map ends: type the final score from the game, then press "Map won by…". It records the result and moves on to the next map. The series score is worked out automatically. (Live scores come from the game's own Codcaster HUD.)</div>
+  </section>
+
+  <section class="wide">
+    <h2>Series maps</h2>
+    <table>
+      <thead><tr><th>#</th><th>Mode</th><th>Map name</th><th>Map picture</th><th>Winner</th><th>Score</th></tr></thead>
+      <tbody id="maps"></tbody>
+    </table>
+    <div class="row" style="margin-top:10px">
+      <button class="danger" onclick="resetSeries()">Reset series (new match)</button>
+    </div>
+  </section>
+</div>
+
+<div class="ver" id="verLine"></div>
+
+<input type="file" id="file" accept="image/*" style="display:none">
+
+<script src="live.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const MODES = ['Hardpoint', 'Search & Destroy', 'Hijack', 'Control', 'Overload'];
+  let S = null, logos = [], mapImgs = [], brands = [], uploadFor = null, sendTimer = null;
+
+  function send(now) {
+    clearTimeout(sendTimer);
+    const go = () => fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
+    now ? go() : (sendTimer = setTimeout(go, 120));
+    renderSummary();
+  }
+
+  function teamHTML(k) {
+    const t = S[k], L = k === 'teamA' ? 'A' : 'B';
+    const opts = ['<option value="">— No logo (show tag) —</option>']
+      .concat(logos.map(f => `<option ${f === t.logo ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+    return `<h2>Team ${L} (${L === 'A' ? 'left' : 'right'})</h2>
+      <div class="row">
+        <div style="flex:2"><label>Team name</label><input data-k="${k}" data-f="name" value="${esc(t.name)}"></div>
+        <div><label>Tag</label><input data-k="${k}" data-f="tag" value="${esc(t.tag)}" maxlength="6"></div>
+      </div>
+      <label>Logo</label>
+      <div class="row"><select data-k="${k}" data-f="logo">${opts}</select>
+        <button style="flex:none" onclick="pickLogo('${k}')">Upload…</button></div>
+      <label>Live map score (classic scorebug only)</label>
+      <div class="score">
+        <button onclick="bump('${k}',-1)">−1</button>
+        <input data-k="${k}" data-f="mapScore" type="number" value="${t.mapScore ?? 0}">
+        <button onclick="bump('${k}',1)">+1</button>
+        <button onclick="bump('${k}',5)">+5</button>
+        <button onclick="bump('${k}',10)">+10</button>
+      </div>`;
+  }
+
+  function render() {
+    $('event').value = S.event || ''; $('subtitle').value = S.subtitle || '';
+    $('caster').value = S.caster || '';
+    $('showCastBy').checked = S.showCastBy !== false;
+    $('casterLogo').innerHTML = ['<option value="">— No logo (show name) —</option>']
+      .concat(brands.map(f => `<option ${f === S.casterLogo ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+    $('matchupBg').innerHTML = ['<option value="">— Default —</option>']
+      .concat(brands.map(f => `<option ${f === S.matchupBg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+    renderBrand();
+    $('showScorebug').checked = !!S.showScorebug;
+    $('stripVal').textContent = `Position: ${+S.stripY || 204}px`;
+    $('teamA').innerHTML = teamHTML('teamA');
+    $('teamB').innerHTML = teamHTML('teamB');
+    $('maps').innerHTML = S.maps.map((m, i) => `
+      <tr class="${i === S.currentMap ? 'cur' : ''}">
+        <td>${i + 1}</td>
+        <td><select data-m="${i}" data-f="mode">${MODES.map(x => `<option ${x === m.mode ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+        <td><input data-m="${i}" data-f="map" value="${esc(m.map)}" placeholder="Map name"></td>
+        <td><div class="row" style="align-items:center">
+          <div class="thumb" style="background-image:${m.image ? `url('maps/${encodeURIComponent(m.image)}')` : 'none'}"></div>
+          <select data-m="${i}" data-f="image"><option value="">— None —</option>${mapImgs.map(f => `<option ${f === m.image ? 'selected' : ''} value="${esc(f)}">${esc(f.replace(/\.[^.]+$/, ''))}</option>`).join('')}</select>
+          <button style="flex:none" onclick="pickMapImg(${i})" title="Upload a new map picture">+</button></div></td>
+        <td><select data-m="${i}" data-f="winner">
+          <option value="" ${!m.winner ? 'selected' : ''}>—</option>
+          <option value="A" ${m.winner === 'A' ? 'selected' : ''}>${esc(S.teamA.tag || 'Team A')}</option>
+          <option value="B" ${m.winner === 'B' ? 'selected' : ''}>${esc(S.teamB.tag || 'Team B')}</option></select></td>
+        <td><input data-m="${i}" data-f="score" value="${esc(m.score)}" placeholder="e.g. 250-198" style="width:110px"></td>
+      </tr>`).join('');
+    renderSummary();
+  }
+
+  function renderProfiles() {
+    const list = S.casterProfiles || [];
+    $('profiles').innerHTML = list.length ? list.map((p, i) => {
+      const on = p.name === S.caster && (p.logo || '') === (S.casterLogo || '');
+      return `<div class="chip ${on ? 'on' : ''}"><button class="use" onclick="useProfile(${i})" title="Switch to ${esc(p.name)}">
+        ${p.logo ? casterHTML({ caster: p.name, casterLogo: p.logo }, 22) : ''}<span>${esc(p.name)}</span></button>
+        <button class="x" onclick="delProfile(${i})" title="Remove this profile">×</button></div>`;
+    }).join('') : '<span class="empty">No saved casters yet.</span>';
+  }
+  function useProfile(i) {
+    const p = S.casterProfiles[i];
+    S.caster = p.name; S.casterLogo = p.logo || ''; S.matchupBg = p.bg || '';
+    render(); send(true);
+  }
+  function saveProfile() {
+    const name = (S.caster || '').trim();
+    if (!name) return alert('Type a caster name first.');
+    S.casterProfiles = S.casterProfiles || [];
+    const existing = S.casterProfiles.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) { existing.name = name; existing.logo = S.casterLogo || ''; existing.bg = S.matchupBg || ''; }
+    else S.casterProfiles.push({ name, logo: S.casterLogo || '', bg: S.matchupBg || '' });
+    renderProfiles(); send(true);
+  }
+  function delProfile(i) {
+    if (!confirm(`Remove the saved caster "${S.casterProfiles[i].name}"? (Their logo file is kept.)`)) return;
+    S.casterProfiles.splice(i, 1); renderProfiles(); send(true);
+  }
+
+  function renderBrand() {
+    renderProfiles();
+    $('brandPrev').innerHTML = casterHTML(S, 30);
+    $('hdrMark').innerHTML = casterHTML(S, 34);
+  }
+
+  function setStrip(y) {
+    S.stripY = Math.max(120, Math.min(320, y));
+    $('stripVal').textContent = `Position: ${S.stripY}px`;
+    send(true);
+  }
+
+  function renderSummary() {
+    const sc = seriesScore(S);
+    $('series').textContent = `${sc.a} – ${sc.b}`;
+    $('maptab').innerHTML = S.maps.map((m, i) =>
+      `<button class="${i === S.currentMap ? 'on' : ''}" onclick="setMap(${i})">Map ${i + 1} · ${MODE_SHORT[m.mode] || m.mode}</button>`).join('');
+    $('winA').textContent = `Map won by ${S.teamA.tag || S.teamA.name}`;
+    $('winB').textContent = `Map won by ${S.teamB.tag || S.teamB.name}`;
+    document.querySelectorAll('#maps tr').forEach((tr, i) => tr.classList.toggle('cur', i === S.currentMap));
+  }
+
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.id === 'event' || el.id === 'subtitle') { S[el.id] = el.value; return send(); }
+    if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
+    if (el.id === 'caster' || el.id === 'casterLogo') { S[el.id] = el.value; renderBrand(); return send(el.id === 'casterLogo'); }
+    if (el.id === 'showCastBy') { S.showCastBy = el.checked; return send(true); }
+    if (el.id === 'showScorebug') { S.showScorebug = el.checked; return send(true); }
+    if (el.dataset.k) {
+      const v = el.dataset.f === 'mapScore' ? (parseInt(el.value, 10) || 0) : el.value;
+      S[el.dataset.k][el.dataset.f] = v;
+      if (el.dataset.f === 'tag') { send(); setTimeout(renderMapsOnly, 0); return; }
+      return send();
+    }
+    if (el.dataset.m !== undefined) {
+      S.maps[+el.dataset.m][el.dataset.f] = el.value;
+      if (el.dataset.f === 'image') { const m = S.maps[+el.dataset.m];
+        if (el.value && !m.map) m.map = el.value.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        render(); return send(true); }
+      return send();
+    }
+  });
+  document.addEventListener('change', e => { if (e.target.tagName === 'SELECT') send(true); });
+
+  function renderMapsOnly() {
+    // refresh winner dropdown labels when a tag changes, without stealing focus from the tag box
+    document.querySelectorAll('select[data-f="winner"]').forEach(sel => {
+      sel.options[1].text = S.teamA.tag || 'Team A'; sel.options[2].text = S.teamB.tag || 'Team B';
+    });
+    renderSummary();
+  }
+
+  function bump(k, d) { S[k].mapScore = Math.max(0, (S[k].mapScore || 0) + d); document.querySelector(`input[data-k="${k}"][data-f="mapScore"]`).value = S[k].mapScore; send(true); }
+  function setMap(i) { S.currentMap = i; S.teamA.mapScore = 0; S.teamB.mapScore = 0; render(); send(true); }
+
+  function endMap(w) {
+    const m = S.maps[S.currentMap];
+    m.winner = w;
+    const typed = $('finalScore').value.trim().replace(/\s*[-–—:]\s*/g, '-').replace(/\s+/g, '-');
+    m.score = typed || `${S.teamA.mapScore || 0}-${S.teamB.mapScore || 0}`;
+    $('finalScore').value = '';
+    S.teamA.mapScore = 0; S.teamB.mapScore = 0;
+    const sc = seriesScore(S), need = Math.floor(S.maps.length / 2) + 1;
+    if (sc.a < need && sc.b < need && S.currentMap < S.maps.length - 1) S.currentMap++;
+    render(); send(true);
+  }
+
+  function swapTeams() {
+    [S.teamA, S.teamB] = [S.teamB, S.teamA];
+    S.maps.forEach(m => {
+      m.winner = m.winner === 'A' ? 'B' : m.winner === 'B' ? 'A' : '';
+      if (m.score && m.score.includes('-')) m.score = m.score.split('-').reverse().join('-');
+    });
+    render(); send(true);
+  }
+
+  async function resetSeries() {
+    if (!confirm('Clear teams, scores and maps for a new match? (Event title and subtitle are kept)')) return;
+    await fetch('/api/reset', { method: 'POST' });
+    S = await (await fetch('/api/state')).json(); render();
+  }
+
+  function pickLogo(k) { uploadFor = k; $('file').value = ''; $('file').click(); }
+  function pickBg() { uploadFor = 'bg'; $('file').value = ''; $('file').click(); }
+  function pickBrand() { uploadFor = 'brand'; $('file').value = ''; $('file').click(); }
+  function pickMapImg(i) { uploadFor = i; $('file').value = ''; $('file').click(); }
+  $('file').addEventListener('change', () => {
+    const f = $('file').files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = async () => {
+      const isMap = typeof uploadFor === 'number', isBg = uploadFor === 'bg', isBrand = uploadFor === 'brand' || isBg;
+      const res = await (await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: f.name, data: r.result, dir: isMap ? 'maps' : isBrand ? 'brand' : 'logos' }) })).json();
+      if (res.error) return alert(res.error);
+      if (isBrand) {
+        brands = await (await fetch('/api/files?dir=brand')).json();
+        if (isBg) S.matchupBg = res.file; else S.casterLogo = res.file;
+      } else if (isMap) {
+        mapImgs = await (await fetch('/api/files?dir=maps')).json();
+        const m = S.maps[uploadFor]; m.image = res.file;
+        if (!m.map) m.map = res.file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      } else {
+        logos = await (await fetch('/api/logos')).json();
+        S[uploadFor].logo = res.file;
+      }
+      render(); send(true);
+    };
+    r.readAsDataURL(f);
+  });
+
+  async function checkOverlays() {
+    try {
+      const r = await (await fetch('/api/clients')).json();
+      const names = { scorebug: 'Scorebug', 'scorebug-classic': 'Classic scorebug', matchup: 'Matchup' };
+      if (!r.overlays.length) {
+        $('overlayStatus').innerHTML = '<span class="dim">No overlays connected. Add them in OBS as Browser sources (see README), or check OBS is open.</span>';
+        return;
+      }
+      const parts = r.overlays.map(o => o.upToDate
+        ? `<span class="ok">✓ ${names[o.page] || o.page}${o.obs ? ' (OBS)' : ''}</span>`
+        : `<span class="bad">⚠ ${names[o.page] || 'An overlay'}${o.obs ? ' in OBS' : ''} is an OLD version</span>`);
+      const old = r.overlays.some(o => !o.upToDate);
+      $('overlayStatus').innerHTML = 'Overlays: ' + parts.join(' &nbsp;·&nbsp; ') + (old
+        ? '<br><span class="bad">Fix: in OBS double-click that source → click "Refresh cache of current page" → OK.</span>' : '');
+    } catch { /* server restarting */ }
+  }
+  setInterval(checkOverlays, 2000);
+
+  // ---- Updates ----
+  async function loadUpdate(check) {
+    try {
+      const u = await (await fetch('/api/update' + (check ? '?check=1' : ''))).json();
+      $('verLine').innerHTML = `${esc(u.packName || 'Caster Overlays')} · version ${esc(u.current)}` +
+        (u.enabled ? ` · <a onclick="loadUpdate(true)">check for updates</a>` : '');
+      const b = $('updateBanner');
+      if (u.available) {
+        b.className = 'ubanner'; b.style.display = 'flex';
+        b.innerHTML = `<b>UPDATE AVAILABLE: v${esc(u.latest)}</b><span class="notes">${esc(u.notes || '')}</span>
+          <button class="primary" onclick="doUpdate()">Update now</button>`;
+      } else if (check && u.enabled) {
+        b.className = 'ubanner'; b.style.display = 'flex';
+        b.innerHTML = u.error ? `<span class="notes">${esc(u.error)}</span>` : `<span class="notes">You're on the latest version (v${esc(u.current)}).</span>`;
+        setTimeout(() => { if (!b.querySelector('button')) b.style.display = 'none'; }, 5000);
+      } else b.style.display = 'none';
+    } catch { /* server restarting */ }
+  }
+  async function doUpdate() {
+    const b = $('updateBanner');
+    b.innerHTML = '<b>UPDATING…</b><span class="notes">Downloading the new version. This page and your overlays will reload by themselves - don\'t close the black window.</span>';
+    try {
+      const r = await (await fetch('/api/update/apply', { method: 'POST' })).json();
+      if (r.error) throw new Error(r.error);
+      if (!r.changed || !r.changed.length) { b.innerHTML = '<span class="notes">Already up to date.</span>'; return; }
+      // wait for the server to come back on the new version, then reload
+      const target = r.version;
+      for (let i = 0; i < 60; i++) {
+        await new Promise(res => setTimeout(res, 1000));
+        try { const u = await (await fetch('/api/update')).json(); if (u.current === target) { location.reload(); return; } } catch {}
+      }
+      b.innerHTML = '<span class="notes">Updated. If this page looks stuck, close the black window and run start.bat again.</span>';
+    } catch (e) {
+      b.className = 'ubanner err'; b.innerHTML = `<span class="notes">Update failed: ${esc(e.message)} - nothing was changed.</span>`;
+    }
+  }
+  setInterval(() => loadUpdate(false), 5 * 60 * 1000);
+
+  function watch() {
+    const es = new EventSource('/api/events?page=control');
+    es.onopen = () => { $('conn').textContent = 'LIVE'; $('conn').className = 'ok'; };
+    es.onerror = () => { $('conn').textContent = 'OFFLINE'; $('conn').className = 'bad'; };
+  }
+
+  (async () => {
+    // Keep trying until the server answers (it may still be starting up)
+    while (true) {
+      try { S = await (await fetch('/api/state')).json(); break; }
+      catch { $('conn').textContent = 'CONNECTING…'; await new Promise(r => setTimeout(r, 1000)); }
+    }
+    logos = await (await fetch('/api/logos')).json();
+    mapImgs = await (await fetch('/api/files?dir=maps')).json();
+    brands = await (await fetch('/api/files?dir=brand')).json();
+    if (S.casterLogo === undefined) S.casterLogo = '';
+    if (!Array.isArray(S.casterProfiles)) S.casterProfiles = [];
+    S.maps.forEach(m => { if (m.image === undefined) m.image = ''; });
+    render(); watch(); checkOverlays(); loadUpdate(false);
+  })();
+</script>
+</body>
+</html>

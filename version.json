@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "notes": "First version with automatic updates.",
+  "files": [
+    "README.txt",
+    "public/common.css",
+    "public/control.html",
+    "public/fonts/rajdhani-latin-600-normal.woff2",
+    "public/fonts/rajdhani-latin-700-normal.woff2",
+    "public/fonts/teko-latin-500-normal.woff2",
+    "public/fonts/teko-latin-600-normal.woff2",
+    "public/live.js",
+    "public/maps/Coal.png",
+    "public/maps/Lithium.png",
+    "public/maps/Lotus.png",
+    "public/maps/Munition.png",
+    "public/maps/Reactor U92.png",
+    "public/maps/Rooftops.png",
+    "public/maps/Sentry.png",
+    "public/maps/Silkworm.png",
+    "public/matchup.html",
+    "public/scorebug-classic.html",
+    "public/scorebug.html",
+    "server.js"
+  ]
+}
