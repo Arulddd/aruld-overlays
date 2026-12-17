@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
-  "notes": "Removed the live map score buttons from the team sections (the game shows the live score).",
+  "version": "1.1.2",
+  "notes": "Control panel now titled \"Aruld's Caster Control Panel\" at the top and bottom.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",

@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Control Panel</title>
+<title>Aruld's Caster Control Panel</title>
 <link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="aruld-brand.css">
 <style>
   html, body { width: auto; height: auto; min-height: 100%; overflow: auto; background: #04060a; }
   body { padding: 14px; font-size: 15px; }
@@ -21,6 +22,8 @@
   .chip .use .caster-name { font-size: 16px !important; }
   .chip .x { padding: 8px 9px; color: #ffb3c1; background: #0d1a2e; border-left: 1px solid var(--neon-deep); }
   .empty { color: #6f8aa6; font-size: 13px; }
+  .brandline { display: inline-flex; align-items: flex-end; gap: 1px; }
+  .brandline .poss { padding-bottom: 4px; margin-left: -2px; }
   .ubanner { margin: -4px 0 10px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     background: linear-gradient(90deg, rgba(30,155,255,.25), rgba(30,155,255,.08)); border: 1px solid var(--neon); font-size: 15px; }
   .ubanner b { color: #fff; letter-spacing: 1px; } .ubanner .notes { color: #bfe3ff; flex: 1; min-width: 200px; }
@@ -60,7 +63,7 @@
 </style>
 </head>
 <body>
-<h1><span id="hdrMark"></span>Control Panel <span id="conn" class="bad">OFFLINE</span></h1>
+<h1><span class="brandline"><span class="aruld-mark" role="img" aria-label="Aruld"></span><span class="poss">'s Caster Control Panel</span></span> <span id="conn" class="bad">OFFLINE</span></h1>
 
 <div id="updateBanner" class="ubanner" style="display:none"></div>
 <div id="overlayStatus" class="ostatus">Checking overlays…</div>
@@ -131,7 +134,7 @@
   </section>
 </div>
 
-<div class="ver" id="verLine"></div>
+<div class="ver"><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div></div>
 
 <input type="file" id="file" accept="image/*" style="display:none">
 
@@ -159,15 +162,7 @@
       </div>
       <label>Logo</label>
       <div class="row"><select data-k="${k}" data-f="logo">${opts}</select>
-        <button style="flex:none" onclick="pickLogo('${k}')">Upload…</button></div>
-      <label>Live map score (classic scorebug only)</label>
-      <div class="score">
-        <button onclick="bump('${k}',-1)">−1</button>
-        <input data-k="${k}" data-f="mapScore" type="number" value="${t.mapScore ?? 0}">
-        <button onclick="bump('${k}',1)">+1</button>
-        <button onclick="bump('${k}',5)">+5</button>
-        <button onclick="bump('${k}',10)">+10</button>
-      </div>`;
+        <button style="flex:none" onclick="pickLogo('${k}')">Upload…</button></div>`;
   }
 
   function render() {
@@ -232,7 +227,6 @@
   function renderBrand() {
     renderProfiles();
     $('brandPrev').innerHTML = casterHTML(S, 30);
-    $('hdrMark').innerHTML = casterHTML(S, 34);
   }
 
   function setStrip(y) {
@@ -282,14 +276,13 @@
     renderSummary();
   }
 
-  function bump(k, d) { S[k].mapScore = Math.max(0, (S[k].mapScore || 0) + d); document.querySelector(`input[data-k="${k}"][data-f="mapScore"]`).value = S[k].mapScore; send(true); }
   function setMap(i) { S.currentMap = i; S.teamA.mapScore = 0; S.teamB.mapScore = 0; render(); send(true); }
 
   function endMap(w) {
     const m = S.maps[S.currentMap];
     m.winner = w;
     const typed = $('finalScore').value.trim().replace(/\s*[-–—:]\s*/g, '-').replace(/\s+/g, '-');
-    m.score = typed || `${S.teamA.mapScore || 0}-${S.teamB.mapScore || 0}`;
+    m.score = typed;
     $('finalScore').value = '';
     S.teamA.mapScore = 0; S.teamB.mapScore = 0;
     const sc = seriesScore(S), need = Math.floor(S.maps.length / 2) + 1;
@@ -369,11 +362,12 @@
         b.className = 'ubanner'; b.style.display = 'flex';
         b.innerHTML = `<b>UPDATE AVAILABLE: v${esc(u.latest)}</b><span class="notes">${esc(u.notes || '')}</span>
           <button class="primary" onclick="doUpdate()">Update now</button>`;
-      } else if (check && u.enabled) {
-        b.className = 'ubanner'; b.style.display = 'flex';
-        b.innerHTML = u.error ? `<span class="notes">${esc(u.error)}</span>` : `<span class="notes">You're on the latest version (v${esc(u.current)}).</span>`;
-        setTimeout(() => { if (!b.querySelector('button')) b.style.display = 'none'; }, 5000);
       } else b.style.display = 'none';
+      // last check result stays visible under the version line
+      const t = u.checked ? new Date(u.checked).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      $('updStatus').innerHTML = !u.enabled ? '' : u.error
+        ? `<span style="color:#ff8fa3">Update check failed: ${esc(u.error)}</span>`
+        : (u.available ? '' : (t ? `Up to date (last checked ${t})` : 'Checking for updates…'));
     } catch { /* server restarting */ }
   }
   async function doUpdate() {
