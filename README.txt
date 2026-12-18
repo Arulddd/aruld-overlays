@@ -91,12 +91,16 @@ TOURNAMENT BRACKET (Challonge)
     Each Load/Refresh uses one; auto-refresh every 5 minutes uses about 12 an hour.
     The panel shows how many you've used this month.
 
-STREAM SCREENS (Casting tab -> Stream screens)
+STREAM SCREENS (Stream screens tab)
   - Pick Starting soon, Be right back or Thanks for watching.
   - Optional heading and message. Press 2/5/10/15 min (or type minutes + Start) for a
     countdown; "+1 min" adds time; when it ends it shows "Starting now" / "Back any
     second" (or your own text).
   - It shows the teams: up next, the score so far, or the final result.
+  - Layout: drag the items (logo, event, heading, glow line, message, countdown, teams)
+    into any order, hide any of them, line everything up left / centre / right, put it
+    at the top / middle / bottom, and resize the logo, heading, message, countdown and
+    teams. Quick layouts: Centred, Left column, Low & left, Big countdown.
 
 MORE LOOK & FEEL (Customisation tab)
   - Played maps: standard, winner's team colour, a "WIN" stamp, or faded out.

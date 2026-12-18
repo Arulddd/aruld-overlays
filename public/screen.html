@@ -35,18 +35,32 @@
   .scan { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgba(var(--neon-rgb), .08) 50%, transparent 100%); height: 220px; animation: scan 7s linear infinite; pointer-events: none; }
   @keyframes scan { from { transform: translateY(-240px); } to { transform: translateY(1100px); } }
 
-  #stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #stage { position: absolute; inset: 0; padding: 70px 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  /* layout from the Screens tab: alignment and vertical position */
+  body[data-scalign="left"] #stage { align-items: flex-start; text-align: left; }
+  body[data-scalign="right"] #stage { align-items: flex-end; text-align: right; }
+  body[data-scvalign="top"] #stage { justify-content: flex-start; }
+  body[data-scvalign="bottom"] #stage { justify-content: flex-end; }
+  body[data-scalign="left"] .bar { background: linear-gradient(90deg, var(--neon), transparent); }
+  body[data-scalign="right"] .bar { background: linear-gradient(90deg, transparent, var(--neon)); }
+  #stage > .hid { display: none !important; }
+  #count, #next { zoom: var(--z, 1); }
+  .count .clock { text-align: center; }
+  body[data-scalign="left"] .next { align-items: flex-start; } body[data-scalign="right"] .next { align-items: flex-end; }
+  body[data-scalign="left"] .next .tm, body[data-scalign="right"] .next .tm { width: auto; }
+  body[data-scalign="left"] .next .row { padding-left: 0; background: linear-gradient(90deg, rgba(var(--deep-rgb), .35), transparent); }
+  body[data-scalign="right"] .next .row { padding-right: 0; background: linear-gradient(90deg, transparent, rgba(var(--deep-rgb), .35)); }
   #casterMark { height: 150px; display: flex; align-items: center; justify-content: center; }
   #casterMark .caster-logo { max-width: 760px; filter: drop-shadow(0 0 22px rgba(var(--neon-rgb), calc(.6 * var(--gk)))); }
   #casterMark .caster-name { font-family: var(--font-head); font-size: 90px !important; color: #fff; text-shadow: var(--glow); }
   .event { margin-top: 10px; font-weight: 700; font-size: 26px; letter-spacing: 10px; text-transform: uppercase; color: var(--neon-bright); }
   h1 { margin: 8px 0 0; font-family: var(--font-head); font-weight: 600; font-size: 168px; line-height: .95; text-transform: uppercase; color: #fff;
        text-shadow: 0 0 calc(30px * var(--gk)) rgba(var(--neon-rgb), calc(.7 * var(--gk))), 0 0 calc(70px * var(--gk)) rgba(var(--neon-rgb), calc(.35 * var(--gk)));
-       width: 1700px; white-space: nowrap; overflow: hidden; }
+       width: 1660px; max-width: 100%; white-space: nowrap; overflow: hidden; }
   .bar { width: 520px; height: 4px; margin: 14px 0 0; background: linear-gradient(90deg, transparent, var(--neon), transparent); position: relative; overflow: hidden; box-shadow: var(--glow); }
   .bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 140px; background: linear-gradient(90deg, transparent, #fff, transparent); animation: sweep 3s ease-in-out infinite; }
   @keyframes sweep { from { left: -140px; } to { left: 520px; } }
-  .msg { margin-top: 22px; font-weight: 600; font-size: 34px; letter-spacing: 2px; color: var(--label-soft); max-width: 1500px; }
+  .msg { margin-top: 22px; font-weight: 600; font-size: calc(34px * var(--ms, 1)); letter-spacing: 2px; color: var(--label-soft); max-width: 1500px; }
   .msg:empty { display: none; }
   .count { margin-top: 30px; display: flex; align-items: center; gap: 22px; }
   .count .clock { font-family: var(--font-head); font-weight: 600; font-size: 120px; line-height: 1; color: #fff; padding: 12px 44px 2px;
@@ -64,7 +78,7 @@
   .next .tm.a { justify-content: flex-end; } .next .tm.b { flex-direction: row-reverse; justify-content: flex-end; }
   .next .nm { font-weight: 700; font-size: 40px; letter-spacing: 1px; text-transform: uppercase; color: #fff; overflow: hidden; white-space: nowrap; max-width: 420px; }
   .next .tm.a .nm { text-align: right; }
-  .next .mid { font-family: var(--font-head); font-weight: 600; font-size: 56px; color: var(--neon-bright); text-shadow: var(--glow); min-width: 110px; }
+  .next .mid { font-family: var(--font-head); font-weight: 600; font-size: 56px; color: var(--neon-bright); text-shadow: var(--glow); min-width: 110px; text-align: center; }
   .next .tm.lost { opacity: .45; filter: grayscale(1); }
 
   /* intro (same setting as the matchup screen) */
@@ -80,13 +94,13 @@
 <div class="pattern"></div>
 <div class="scan"></div>
 <div id="stage">
-  <div id="casterMark" style="--n:0"></div>
-  <div class="event" id="event" style="--n:1"></div>
-  <h1 id="heading" style="--n:2"></h1>
-  <div class="bar" style="--n:3"></div>
-  <div class="msg" id="msg" style="--n:4"></div>
-  <div class="count off" id="count" style="--n:5"></div>
-  <div class="next off" id="next" style="--n:6">
+  <div id="casterMark" data-item="logo"></div>
+  <div class="event" id="event" data-item="event"></div>
+  <h1 id="heading" data-item="heading"></h1>
+  <div class="bar" data-item="bar"></div>
+  <div class="msg" id="msg" data-item="message"></div>
+  <div class="count off" id="count" data-item="count"></div>
+  <div class="next off" id="next" data-item="teams">
     <div class="lab" id="nextLab">Up next</div>
     <div class="row">
       <div class="tm a" id="tmA"><span class="lg" id="lgA"></span><span class="nm" id="nmA"></span></div>
@@ -102,13 +116,38 @@
   const HEAD = { soon: 'Starting soon', brb: 'Be right back', end: 'Thanks for watching' };
   const DONE = { soon: 'Starting now', brb: 'Back any second', end: '' };
   let S = null;
+  const ITEMS = ['logo', 'event', 'heading', 'bar', 'message', 'count', 'teams'];
+  const pct = (v, d) => Math.max(.3, Math.min(2.5, (Number(v) || d) / 100));
+  // put the items in the chosen order, hide the hidden ones, apply sizes and spacing
+  function applyLayout(t) {
+    const order = (Array.isArray(t.scOrder) ? t.scOrder.filter(k => ITEMS.includes(k)) : []).concat(ITEMS).filter((k, i, a) => a.indexOf(k) === i);
+    const hide = Array.isArray(t.scHide) ? t.scHide : [];
+    const gap = pct(t.scGap, 100);
+    let first = true;
+    order.forEach((k, i) => {
+      const el = document.querySelector(`[data-item="${k}"]`);
+      el.style.order = i; el.style.setProperty('--n', i);
+      el.classList.toggle('hid', hide.includes(k));
+      el.style.marginTop = '';
+      if (!el.classList.contains('hid') && !el.classList.contains('off')) {
+        const base = parseFloat(getComputedStyle(el).marginTop) || 0;
+        el.style.marginTop = first ? '0px' : (base * gap) + 'px';
+        first = false;
+      }
+    });
+    document.body.dataset.scalign = ['left', 'right'].includes(t.scAlign) ? t.scAlign : 'center';
+    document.body.dataset.scvalign = ['top', 'bottom'].includes(t.scVAlign) ? t.scVAlign : 'middle';
+    document.documentElement.style.setProperty('--ms', pct(t.scMsg, 100));
+    $('count').style.setProperty('--z', pct(t.scCount, 100));
+    $('next').style.setProperty('--z', pct(t.scTeams, 100));
+  }
   function tick() {
     if (!S) return;
     const sc = S.screen || {}, kind = HEAD[sc.kind] ? sc.kind : 'soon';
     const target = Number(sc.target) || 0, left = Math.round((target - Date.now()) / 1000);
     const box = $('count');
-    if (!target) { box.className = 'count off'; box.innerHTML = ''; return; }
-    box.className = 'count';
+    if (!target) { box.classList.add('off'); box.innerHTML = ''; return; }
+    box.classList.remove('off');
     if (left > 0) {
       const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
       const txt = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
@@ -116,7 +155,7 @@
       box.querySelector('.clock').textContent = txt;
     } else {
       const done = (sc.doneText || '').trim() || DONE[kind];
-      if (!done) { box.className = 'count off'; box.innerHTML = ''; return; }
+      if (!done) { box.classList.add('off'); box.innerHTML = ''; return; }
       if (!box.querySelector('.done')) box.innerHTML = '<div class="done"></div>';
       box.querySelector('.done').textContent = done;
     }
@@ -126,17 +165,18 @@
     S = s;
     setBackdrop(s);
     const sc = s.screen || {}, kind = HEAD[sc.kind] ? sc.kind : 'soon';
-    const ck = (s.casterLogo || '') + '|' + (s.caster || '');
-    if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, 150); window._ck = ck; }
+    const t = window.THEME || DEFAULT_THEME, ls = pct(t.scLogo, 100), hs = pct(t.scHead, 100);
+    const ck = (s.casterLogo || '') + '|' + (s.caster || '') + '|' + ls;
+    if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, Math.round(150 * ls)); $('casterMark').style.height = Math.round(150 * ls) + 'px'; window._ck = ck; }
     $('event').textContent = [s.event, s.subtitle].filter(Boolean).join('  ·  ');
     $('heading').textContent = (sc.heading || '').trim() || HEAD[kind];
     // shrink to fit on one line; a really long heading wraps onto two lines instead
-    const h = $('heading'); h.style.lineHeight = ''; fitText(h, 168, 96);
-    if (h.scrollWidth > h.clientWidth + 1) { h.style.whiteSpace = 'normal'; h.style.fontSize = '96px'; h.style.lineHeight = '1'; }
+    const h = $('heading'); h.style.lineHeight = ''; fitText(h, Math.round(168 * hs), Math.round(96 * hs));
+    if (h.scrollWidth > h.clientWidth + 1) { h.style.whiteSpace = 'normal'; h.style.fontSize = Math.round(96 * hs) + 'px'; h.style.lineHeight = '1'; }
     $('msg').textContent = sc.message || '';
     // next match (or the final result on the ending screen)
     const show = sc.showMatch !== false, r = seriesScore(s), decided = r.a > s.maps.length / 2 || r.b > s.maps.length / 2;
-    $('next').className = 'next' + (show ? '' : ' off');
+    $('next').classList.toggle('off', !show);
     $('nextLab').textContent = kind === 'end' ? (decided ? 'Final result' : 'Series') : kind === 'brb' ? (r.a + r.b ? 'Series so far' : 'Up next') : 'Up next';
     $('nmA').textContent = s.teamA.name; $('nmB').textContent = s.teamB.name;
     $('lgA').innerHTML = logoHTML(s.teamA, 84); $('lgB').innerHTML = logoHTML(s.teamB, 84);
@@ -145,6 +185,7 @@
     $('tmB').classList.toggle('lost', kind === 'end' && decided && r.b < r.a);
     fitText($('nmA'), 40, 22); fitText($('nmB'), 40, 22);
     tick();
+    applyLayout(t);
     runIntro(s);
   });
 </script>

@@ -43,6 +43,15 @@
   .cpick { height: 38px; padding: 2px; cursor: pointer; }
   input[type=range] { width: 100%; accent-color: var(--neon); padding: 0; border: none; background: none; }
   .segs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sclist { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .scrow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: #070b12; border: 1px solid #1b2b44; cursor: grab; user-select: none; }
+  .scrow.drag { opacity: .4; } .scrow.over { border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon) inset; }
+  .scrow .grip { color: #4b6684; font-size: 16px; width: 16px; text-align: center; }
+  .scrow .nm { flex: 1; font-weight: 700; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: #dff0ff; }
+  .scrow.off .nm { color: #4b6684; text-decoration: line-through; }
+  .scrow button { padding: 3px 9px; font-size: 13px; }
+  .scrow button.eye { width: 76px; }
+  .scrow.off button.eye { color: #ff8fa3; border-color: #5a2633; }
   .segs button.on { background: linear-gradient(180deg, #1e9bff, #0a4fd6); border-color: #5cc8ff; color: #fff; }
   .cdleft { font: 700 20px 'Rajdhani', sans-serif; letter-spacing: 2px; color: #5cffb0; margin-left: 6px; white-space: nowrap; flex: none; }
   .subhead { margin: 22px 0 2px; padding-top: 12px; border-top: 1px solid rgba(30,155,255,.25); font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--neon-bright); }
@@ -124,6 +133,7 @@
 <nav class="tabs" id="tabs">
   <button data-go="casting" onclick="showTab('casting')">Casting</button>
   <button data-go="tournament" onclick="showTab('tournament')">Tournament</button>
+  <button data-go="screens" onclick="showTab('screens')">Stream screens</button>
   <button data-go="custom" onclick="showTab('custom')">Customisation</button>
 </nav>
 <div class="grid">
@@ -299,7 +309,7 @@
     <div class="pvbox" id="pvboxB" style="max-width:960px"><iframe id="pvframeB" data-src="bracket.html?preview=1" title="Bracket preview" scrolling="no"></iframe></div>
   </section>
 
-  <section class="wide" data-tab="casting" id="screensSec">
+  <section class="wide" data-tab="screens" id="screensSec">
     <h2>Stream screens <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(OBS screen: http://localhost:7777/screen.html - Starting soon, BRB and Ending)</span></h2>
     <div class="lookgrid">
       <div>
@@ -328,6 +338,36 @@
         <label>When the countdown ends, show <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(blank = "Starting now" / "Back any second")</span></label>
         <input id="scDone" placeholder="e.g. Going live!">
         <label class="toggle" style="margin-top:10px"><input type="checkbox" id="scShowMatch"> SHOW THE TEAMS (UP NEXT / SCORE / FINAL RESULT)</label>
+
+        <div class="subhead">Layout <span>(same for all three screens - saved with your caster profile)</span></div>
+        <label>Quick layouts</label>
+        <div class="segs">
+          <button onclick="scPreset('centre')">Centred</button>
+          <button onclick="scPreset('left')">Left column</button>
+          <button onclick="scPreset('lower')">Low &amp; left</button>
+          <button onclick="scPreset('count')">Big countdown</button>
+        </div>
+        <label>Order (top to bottom) - drag a row, or use the arrows. The eye shows or hides an item.</label>
+        <div id="scList" class="sclist"></div>
+        <div class="row">
+          <div><label>Line up</label><div class="segs" id="scAlignSeg">
+            <button data-v="left" onclick="setTheme({scAlign:'left'})">Left</button><button data-v="center" onclick="setTheme({scAlign:'center'})">Centre</button><button data-v="right" onclick="setTheme({scAlign:'right'})">Right</button></div></div>
+          <div><label>Position on screen</label><div class="segs" id="scVAlignSeg">
+            <button data-v="top" onclick="setTheme({scVAlign:'top'})">Top</button><button data-v="middle" onclick="setTheme({scVAlign:'middle'})">Middle</button><button data-v="bottom" onclick="setTheme({scVAlign:'bottom'})">Bottom</button></div></div>
+        </div>
+        <div class="row">
+          <div><label>Logo size <span data-val="scLogo"></span></label><input type="range" data-th="scLogo" min="40" max="200" step="5"></div>
+          <div><label>Heading size <span data-val="scHead"></span></label><input type="range" data-th="scHead" min="40" max="160" step="5"></div>
+        </div>
+        <div class="row">
+          <div><label>Message size <span data-val="scMsg"></span></label><input type="range" data-th="scMsg" min="50" max="200" step="5"></div>
+          <div><label>Countdown size <span data-val="scCount"></span></label><input type="range" data-th="scCount" min="50" max="220" step="5"></div>
+        </div>
+        <div class="row">
+          <div><label>Teams size <span data-val="scTeams"></span></label><input type="range" data-th="scTeams" min="50" max="180" step="5"></div>
+          <div><label>Space between items <span data-val="scGap"></span></label><input type="range" data-th="scGap" min="0" max="300" step="10"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="danger" style="flex:none" onclick="scPreset('centre', true)">Reset screen layout</button></div>
       </div>
       <div>
         <label>Preview</label>
@@ -474,11 +514,62 @@
     $('thLayout').value = t.layout || 'hvm'; $('thVs').value = t.vs || 'full'; $('thHeader').value = t.header === false ? 'off' : 'on';
     document.querySelectorAll('[data-th]').forEach(el => { const v = t[el.dataset.th]; if (el.type === 'checkbox') el.checked = v !== false; else el.value = v; });
     showThVals(t);
+    renderScLayout();
     $('swatches').innerHTML = PRESETS.map(([n, c]) =>
       `<button class="swatch ${c.toLowerCase() === String(t.accent).toLowerCase() ? 'on' : ''}" title="${n}" style="background:${c}" onclick="setTheme({accent:'${c}'})"></button>`).join('');
   }
-  const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%' };
+  const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%', scLogo: '%', scHead: '%', scMsg: '%', scCount: '%', scTeams: '%', scGap: '%' };
   function showThVals(t) { document.querySelectorAll('[data-val]').forEach(el => { const k = el.dataset.val; el.textContent = `(${t[k]}${TH_UNITS[k] || ''})`; }); }
+  // ---- Stream screen layout (order, hide, line up, sizes) ----
+  const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', teams: 'Teams' };
+  function scOrderNow() {
+    const t = theme(), keys = Object.keys(SC_ITEMS);
+    return (Array.isArray(t.scOrder) ? t.scOrder.filter(k => keys.includes(k)) : []).concat(keys).filter((k, i, a) => a.indexOf(k) === i);
+  }
+  function renderScLayout() {
+    const t = theme(), hide = Array.isArray(t.scHide) ? t.scHide : [], order = scOrderNow();
+    $('scList').innerHTML = order.map((k, i) => `<div class="scrow ${hide.includes(k) ? 'off' : ''}" draggable="true" data-k="${k}">
+      <span class="grip">⠿</span><span class="nm">${SC_ITEMS[k]}</span>
+      <button onclick="scMove('${k}',-1)" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
+      <button onclick="scMove('${k}',1)" ${i === order.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
+      <button class="eye" onclick="scToggle('${k}')">${hide.includes(k) ? 'Hidden' : 'Shown'}</button></div>`).join('');
+    document.querySelectorAll('#scAlignSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (t.scAlign || 'center')));
+    document.querySelectorAll('#scVAlignSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (t.scVAlign || 'middle')));
+  }
+  function scMove(k, dir) {
+    const o = scOrderNow(), i = o.indexOf(k), j = i + dir; if (j < 0 || j >= o.length) return;
+    [o[i], o[j]] = [o[j], o[i]]; setTheme({ scOrder: o });
+  }
+  function scToggle(k) {
+    const h = (Array.isArray(theme().scHide) ? theme().scHide : []).slice();
+    setTheme({ scHide: h.includes(k) ? h.filter(x => x !== k) : h.concat(k) });
+  }
+  function scPreset(name, confirmIt) {
+    if (confirmIt && !confirm('Put the stream screen layout back to the default?')) return;
+    const base = { scOrder: DEFAULT_THEME.scOrder.slice(), scHide: [], scAlign: 'center', scVAlign: 'middle', scLogo: 100, scHead: 100, scMsg: 100, scCount: 100, scTeams: 100, scGap: 100 };
+    const P = {
+      centre: {},
+      left: { scAlign: 'left' },
+      lower: { scAlign: 'left', scVAlign: 'bottom', scOrder: ['logo', 'heading', 'bar', 'message', 'count', 'teams', 'event'], scHide: ['event'], scLogo: 70, scHead: 80, scGap: 70 },
+      count: { scOrder: ['logo', 'heading', 'count', 'bar', 'message', 'teams', 'event'], scLogo: 75, scHead: 70, scCount: 200, scTeams: 85, scHide: ['event'] }
+    };
+    setTheme(Object.assign(base, P[name] || {}));
+  }
+  // drag a row to reorder
+  (() => {
+    let dragK = null;
+    const list = () => $('scList');
+    document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('.scrow'); if (!r) return; dragK = r.dataset.k; r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragK); } catch {} });
+    document.addEventListener('dragover', e => { const r = e.target.closest && e.target.closest('.scrow'); if (!r || !dragK) return; e.preventDefault(); list().querySelectorAll('.scrow').forEach(x => x.classList.toggle('over', x === r)); });
+    document.addEventListener('dragend', () => { dragK = null; list().querySelectorAll('.scrow').forEach(x => x.classList.remove('drag', 'over')); });
+    document.addEventListener('drop', e => {
+      const r = e.target.closest && e.target.closest('.scrow'); if (!r || !dragK) return; e.preventDefault();
+      const o = scOrderNow().filter(k => k !== dragK); const at = o.indexOf(r.dataset.k);
+      const box = r.getBoundingClientRect(); o.splice(e.clientY > box.top + box.height / 2 ? at + 1 : at, 0, dragK);
+      dragK = null; setTheme({ scOrder: o });
+    });
+  })();
+
   // ---- Stream screens (Starting soon / BRB / Ending) ----
   const scr = () => (S.screen = Object.assign({ kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true }, S.screen || {}));
   function renderScreen() {
@@ -517,11 +608,11 @@
   }
   // Tabs: Casting / Tournament / Customisation (remembered in this browser)
   function showTab(name) {
-    if (!['casting', 'tournament', 'custom'].includes(name)) name = 'casting';
+    if (!['casting', 'tournament', 'screens', 'custom'].includes(name)) name = 'casting';
     document.querySelectorAll('.grid > section[data-tab]').forEach(sec => sec.classList.toggle('tab-on', sec.dataset.tab === name));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
     if (name === 'tournament') { const f = $('pvframeB'); if (!f.src) f.src = f.dataset.src; }
-    if (name === 'casting') { const f = $('pvframeX'); if (!f.src) f.src = f.dataset.src; }   // only load the bracket preview when it's wanted
+    if (name === 'screens') { const f = $('pvframeX'); if (!f.src) f.src = f.dataset.src; }   // only load the bracket preview when it's wanted
     try { localStorage.setItem('aruldPanelTab', name); } catch (e) {}
     fitPreview();
   }
