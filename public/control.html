@@ -44,6 +44,12 @@
   .ptabs a { cursor: pointer; color: #6f8aa6; } .ptabs a.on { color: #fff; text-decoration: underline; }
   .pvbox { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #1b2b44;
     background: #1a1f26 repeating-conic-gradient(#20262e 0 25%, #1a1f26 0 50%) 0 0 / 24px 24px; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid rgba(30,155,255,.35); }
+  .tabs button { background: transparent; border: 1px solid transparent; border-bottom: none; padding: 9px 22px; color: #7fb6e6; font-size: 15px; letter-spacing: 3px; margin-bottom: -1px; }
+  .tabs button:hover { background: #0d1a2e; color: #fff; border-color: transparent; }
+  .tabs button.on { background: var(--panel); color: #fff; border-color: rgba(30,155,255,.35); border-bottom: 1px solid var(--panel); box-shadow: inset 0 2px 0 var(--neon); }
+  .grid > section[data-tab]:not(.tab-on) { display: none !important; }
+  @media (min-width: 1000px) { .lookgrid > div:last-child { position: sticky; top: 12px; align-self: start; } }
   .pvbox iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
   .brandline { display: inline-flex; align-items: flex-end; gap: 1px; }
   .brandline .poss { padding-bottom: 4px; margin-left: -2px; }
@@ -108,8 +114,13 @@
 </div>
 <div id="updateBanner" class="ubanner" style="display:none"></div>
 <div id="overlayStatus" class="ostatus">Checking overlays…</div>
+<nav class="tabs" id="tabs">
+  <button data-go="casting" onclick="showTab('casting')">Casting</button>
+  <button data-go="tournament" onclick="showTab('tournament')">Tournament</button>
+  <button data-go="custom" onclick="showTab('custom')">Customisation</button>
+</nav>
 <div class="grid">
-  <section class="wide">
+  <section class="wide" data-tab="casting">
     <h2>Broadcast</h2>
     <div class="row">
       <div><label>Event title</label><input id="event"></div>
@@ -130,7 +141,7 @@
     </div>
   </section>
 
-  <section class="wide">
+  <section class="wide" data-tab="custom">
     <h2>Caster branding</h2>
     <div class="row">
       <div><label>Caster name (shown if no logo)</label><input id="caster"></div>
@@ -146,7 +157,7 @@
     <div class="hint">Tip: a PNG with a transparent background looks best over gameplay.</div>
   </section>
 
-  <section class="wide">
+  <section class="wide" data-tab="custom">
     <h2>Look &amp; feel <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(saved with your caster profile)</span></h2>
     <div class="lookgrid">
       <div>
@@ -208,7 +219,7 @@
     </div>
   </section>
 
-  <section class="wide">
+  <section class="wide" data-tab="tournament">
     <h2>Tournament bracket <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(OBS screen: http://localhost:7777/bracket.html)</span></h2>
     <div class="row" style="align-items:end">
       <div style="flex:1.2"><label>Challonge API key <span id="chKeyState" class="hint" style="margin:0;text-transform:none;letter-spacing:1px"></span></label>
@@ -225,12 +236,14 @@
     </div>
     <div id="chStatus" class="hint"></div>
     <div class="hint">Your API key stays on this PC only - it's never shown on stream. Free Challonge accounts get around 500 requests a month: each Load/Refresh uses 1, and auto-refresh every 5 minutes uses about 12 an hour.</div>
+    <label style="margin-top:12px">Preview (what the bracket screen shows on stream)</label>
+    <div class="pvbox" id="pvboxB" style="max-width:960px"><iframe id="pvframeB" data-src="bracket.html?preview=1" title="Bracket preview" scrolling="no"></iframe></div>
   </section>
 
-  <section id="teamA"></section>
-  <section id="teamB"></section>
+  <section id="teamA" data-tab="casting"></section>
+  <section id="teamB" data-tab="casting"></section>
 
-  <section class="wide">
+  <section class="wide" data-tab="casting">
     <h2>Current map</h2>
     <div class="maptab" id="maptab"></div>
     <div class="row" style="margin-top:10px">
@@ -241,7 +254,7 @@
     <div class="hint">When a map ends: type the final score from the game, then press "Map won by…". It records the result and moves on to the next map. The series score is worked out automatically. (Live scores come from the game's own Codcaster HUD.)</div>
   </section>
 
-  <section class="wide">
+  <section class="wide" data-tab="casting">
     <h2>Series maps</h2>
     <div class="row" style="align-items:center;margin-bottom:8px">
       <div style="flex:none;width:260px"><label style="margin-top:0">Series length</label>
@@ -380,7 +393,19 @@
     $('pvframe').src = which + '.html?preview=1';
     $('pvM').classList.toggle('on', which === 'matchup'); $('pvS').classList.toggle('on', which === 'scorebug'); $('pvB').classList.toggle('on', which === 'bracket');
   }
-  function fitPreview() { const w = $('pvbox').clientWidth; if (w) $('pvframe').style.transform = `scale(${w / 1920})`; }
+  function fitPreview() {
+    document.querySelectorAll('.pvbox').forEach(box => { const w = box.clientWidth, f = box.querySelector('iframe'); if (w && f) f.style.transform = `scale(${w / 1920})`; });
+  }
+  // Tabs: Casting / Tournament / Customisation (remembered in this browser)
+  function showTab(name) {
+    if (!['casting', 'tournament', 'custom'].includes(name)) name = 'casting';
+    document.querySelectorAll('.grid > section[data-tab]').forEach(sec => sec.classList.toggle('tab-on', sec.dataset.tab === name));
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+    if (name === 'tournament') { const f = $('pvframeB'); if (!f.src) f.src = f.dataset.src; }   // only load the bracket preview when it's wanted
+    try { localStorage.setItem('aruldPanelTab', name); } catch (e) {}
+    fitPreview();
+  }
+  { let t = 'casting'; try { t = localStorage.getItem('aruldPanelTab') || t; } catch (e) {} showTab(t); }
   window.addEventListener('resize', fitPreview);
 
   function renderBrand() {

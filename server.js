@@ -138,13 +138,25 @@ const newer = (a, b) => {   // is version a newer than b?
   return false;
 };
 let updateInfo = { enabled: false, current: readLocalVersion().version, latest: null, available: false, notes: '', checked: null, error: '' };
-async function fetchBuf(url, limit = 20 * 1024 * 1024) {
-  const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) throw new Error(`HTTP ${r.status} for ${url.split('/').pop()}`);
-  const b = Buffer.from(await r.arrayBuffer());
-  if (b.length > limit) throw new Error('File too large');
-  return b;
+async function fetchBuf(url, limit = 20 * 1024 * 1024, tries = 3) {
+  // each try gets a time limit, so one stalled download can't hang the updater forever
+  let last;
+  for (let t = 1; t <= tries; t++) {
+    try {
+      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(+process.env.UPDATE_TIMEOUT_MS || 45000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status} for ${decodeURIComponent(url.split('/').pop())}`);
+      const b = Buffer.from(await r.arrayBuffer());
+      if (b.length > limit) throw new Error('File too large');
+      return b;
+    } catch (e) {
+      last = (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) ? new Error('download timed out for ' + decodeURIComponent(url.split('/').pop())) : e;
+      if (/^HTTP 404|too large/.test(last.message)) break;
+      if (t < tries) await new Promise(res => setTimeout(res, 1500 * t));
+    }
+  }
+  throw last;
 }
+const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
 async function checkForUpdate() {
   const base = updateBase();
   updateInfo.current = readLocalVersion().version;
@@ -175,8 +187,14 @@ async function applyUpdate(force = false) {
   if (!list.includes('version.json')) list.push('version.json');
   // 1) download everything first - if anything fails, nothing is changed
   const downloads = [];
+  const hashes = (remote.hashes && typeof remote.hashes === 'object') ? remote.hashes : {};
   for (const rel of list) {
+    if (rel !== 'version.json' && hashes[rel]) {   // skip files this PC already has exactly
+      const dest = path.join(__dirname, rel);
+      if (fs.existsSync(dest) && sha256(fs.readFileSync(dest)) === hashes[rel]) continue;
+    }
     const buf = rel === 'version.json' ? Buffer.from(JSON.stringify(remote, null, 2)) : await fetchBuf(base + '/' + rel.split('/').map(encodeURIComponent).join('/'));
+    if (rel !== 'version.json' && hashes[rel] && sha256(buf) !== hashes[rel]) throw new Error('GitHub is still sending the old copy of ' + rel + ' - wait 5 minutes and try again');
     downloads.push({ rel, buf });
   }
   // 2) back up anything that changes, then write
