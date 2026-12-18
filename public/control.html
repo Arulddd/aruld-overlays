@@ -85,12 +85,12 @@
   .score { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
   .score input { width: 90px; flex: none; text-align: center; font: 600 32px 'Teko', sans-serif; padding: 2px; }
   .score button { flex: none; min-width: 46px; font-size: 16px; }
-  .maptab { display: flex; gap: 6px; flex-wrap: wrap; }
-  .maptab button.on { background: var(--neon); color: #000; border-color: #fff; }
   table { width: 100%; border-collapse: collapse; }
   th { font-size: 11px; letter-spacing: 2px; color: #7fb6e6; text-align: left; padding: 4px; font-weight: 700; }
   td { padding: 3px; }
   tr.cur td { background: rgba(30,155,255,.12); }
+  .livebtn { padding: 6px 8px; font-size: 12px; letter-spacing: 1px; white-space: nowrap; width: 84px; color: #7fb6e6; }
+  .livebtn.on { background: linear-gradient(180deg, #ff3b5c, #c4122f); border-color: #ff8fa3; color: #fff; }
   .hint { font-size: 13px; color: #6f8aa6; margin-top: 8px; line-height: 1.35; }
   .toggle { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 2px; }
   .toggle input { width: 20px; height: 20px; }
@@ -244,17 +244,6 @@
   <section id="teamB" data-tab="casting"></section>
 
   <section class="wide" data-tab="casting">
-    <h2>Current map</h2>
-    <div class="maptab" id="maptab"></div>
-    <div class="row" style="margin-top:10px">
-      <div style="flex:.7"><label>Final score (left team first)</label><input id="finalScore" placeholder="e.g. 250-198 or 6-4"></div>
-      <button class="primary" onclick="endMap('A')" id="winA">Map won by A</button>
-      <button class="primary" onclick="endMap('B')" id="winB">Map won by B</button>
-    </div>
-    <div class="hint">When a map ends: type the final score from the game, then press "Map won by…". It records the result and moves on to the next map. The series score is worked out automatically. (Live scores come from the game's own Codcaster HUD.)</div>
-  </section>
-
-  <section class="wide" data-tab="casting">
     <h2>Series maps</h2>
     <div class="row" style="align-items:center;margin-bottom:8px">
       <div style="flex:none;width:260px"><label style="margin-top:0">Series length</label>
@@ -265,9 +254,10 @@
       <div class="hint" style="margin:18px 0 0">Changes how many map cards show on the matchup screen and how many maps it takes to win (Bo3 = first to 2, Bo5 = first to 3, Bo7 = first to 4).</div>
     </div>
     <table>
-      <thead><tr><th>#</th><th>Mode</th><th>Map (the picture sets the name)</th><th>Winner</th><th>Score</th></tr></thead>
+      <thead><tr><th>#</th><th>Live</th><th>Mode</th><th>Map (the picture sets the name)</th><th>Winner</th><th>Score</th></tr></thead>
       <tbody id="maps"></tbody>
     </table>
+    <div class="hint">When a map ends: type the final score (left team first), then pick the <b>Winner</b>. The live map moves on to the next one by itself and the series score updates. Use <b>Set live</b> to change the live map by hand. (Live in-game scores come from the game's own Codcaster HUD.)</div>
     <div class="row" style="margin-top:10px">
       <button class="danger" onclick="resetSeries()">Reset series (new match)</button>
     </div>
@@ -323,6 +313,7 @@
     $('maps').innerHTML = S.maps.map((m, i) => `
       <tr class="${i === S.currentMap ? 'cur' : ''}">
         <td>${i + 1}</td>
+        <td><button class="livebtn ${i === S.currentMap ? 'on' : ''}" onclick="setMap(${i})" title="Make this the map being played now">${i === S.currentMap ? '● LIVE' : 'Set live'}</button></td>
         <td><select data-m="${i}" data-f="mode">${MODES.map(x => `<option ${x === m.mode ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
         <td><div class="row" style="align-items:center">
           <div class="thumb" style="background-image:${m.image ? `url('maps/${encodeURIComponent(m.image)}')` : 'none'}"></div>
@@ -332,7 +323,7 @@
           <option value="" ${!m.winner ? 'selected' : ''}>—</option>
           <option value="A" ${m.winner === 'A' ? 'selected' : ''}>${esc(S.teamA.tag || 'Team A')}</option>
           <option value="B" ${m.winner === 'B' ? 'selected' : ''}>${esc(S.teamB.tag || 'Team B')}</option></select></td>
-        <td><input data-m="${i}" data-f="score" value="${esc(m.score)}" placeholder="e.g. 250-198" style="width:110px"></td>
+        <td><input data-m="${i}" data-f="score" value="${esc(m.score)}" placeholder="e.g. 250-198" style="width:110px" title="Left team first"></td>
       </tr>`).join('');
     renderSummary();
   }
@@ -422,10 +413,6 @@
   function renderSummary() {
     const sc = seriesScore(S);
     $('series').textContent = `${sc.a} – ${sc.b}`;
-    $('maptab').innerHTML = S.maps.map((m, i) =>
-      `<button class="${i === S.currentMap ? 'on' : ''}" onclick="setMap(${i})">Map ${i + 1} · ${MODE_SHORT[m.mode] || m.mode}</button>`).join('');
-    $('winA').textContent = `Map won by ${S.teamA.tag || S.teamA.name}`;
-    $('winB').textContent = `Map won by ${S.teamB.tag || S.teamB.name}`;
     document.querySelectorAll('#maps tr').forEach((tr, i) => tr.classList.toggle('cur', i === S.currentMap));
   }
 
@@ -461,13 +448,21 @@
     }
     if (el.dataset.m !== undefined) {
       S.maps[+el.dataset.m][el.dataset.f] = el.value;
+      if (el.dataset.f === 'winner') { if (el.value && +el.dataset.m === S.currentMap) nextMap(); render(); return send(true); }
       if (el.dataset.f === 'image') { const m = S.maps[+el.dataset.m];
         m.map = mapNameFrom(el.value);
         render(); return send(true); }
       return send();
     }
   });
-  document.addEventListener('change', e => { if (e.target.tagName === 'SELECT') send(true); });
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset && el.dataset.f === 'score' && el.dataset.m !== undefined) {
+      const tidy = el.value.trim().replace(/\s*[-–—:]\s*/g, '-').replace(/\s+/g, '-');
+      if (tidy !== el.value) { el.value = tidy; S.maps[+el.dataset.m].score = tidy; send(true); }
+    }
+    if (el.tagName === 'SELECT') send(true);
+  });
 
   function renderMapsOnly() {
     // refresh winner dropdown labels when a tag changes, without stealing focus from the tag box
@@ -479,16 +474,11 @@
 
   function setMap(i) { S.currentMap = i; S.teamA.mapScore = 0; S.teamB.mapScore = 0; render(); send(true); }
 
-  function endMap(w) {
-    const m = S.maps[S.currentMap];
-    m.winner = w;
-    const typed = $('finalScore').value.trim().replace(/\s*[-–—:]\s*/g, '-').replace(/\s+/g, '-');
-    m.score = typed;
-    $('finalScore').value = '';
+  // when the live map gets a winner, move on to the next map (unless the series is over)
+  function nextMap() {
     S.teamA.mapScore = 0; S.teamB.mapScore = 0;
     const sc = seriesScore(S), need = Math.floor(S.maps.length / 2) + 1;
     if (sc.a < need && sc.b < need && S.currentMap < S.maps.length - 1) S.currentMap++;
-    render(); send(true);
   }
 
   function swapTeams() {

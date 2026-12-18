@@ -53,11 +53,10 @@ USE YOUR OWN CASTER LOGO (first time)
 DURING A MATCH
   - Type team names/tags, pick or upload logos (saved into public\logos).
   - The live score comes from the game's Codcaster HUD - nothing to update mid-map.
-  - When a map ends, type the final score (left team first, e.g. 250-198) and press
-    "Map won by ...". It records the result and moves to the next map. The series
-    score and the wins on the scorebug update automatically.
-  - (The +1 / +5 / +10 live score buttons are only used by the classic scorebug.)
-  - You can also set a winner and score directly in the Series maps table.
+  - When a map ends, go to the Series maps table: type the final score (left team
+    first, e.g. 250-198), then pick the Winner. The live map moves on to the next one
+    by itself, and the series score and the wins on the scorebug update automatically.
+  - "Set live" on a row changes which map is being played, if you need to by hand.
   - Map pictures: pick one from the "Map picture" dropdown for each map. Use the + button
     to upload a new picture (saved into public\maps, so you only upload each map once).
     Picking a picture fills in the map name automatically if it's empty.
