@@ -28,6 +28,8 @@ const DEFAULT_STATE = {
   matchupBg: PD.matchupBg || '',
   casterProfiles: PD.casterProfiles || [],
   theme: Object.assign({ accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full', fontHead: 'Teko', fontText: 'Rajdhani' }, PD.theme || {}),
+  screen: { kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true },
+  introKick: 0,
   bestOf: 5,
   currentMap: 0,
   showScorebug: true,
@@ -89,7 +91,7 @@ loadLicence();
 const licensed = () => licence.ok === true;
 
 const clients = new Set();
-const CURRENT_VERSION = 12; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 13; // must match OVERLAY_VERSION in public/live.js
 const meta = new Map();
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
@@ -434,7 +436,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/reset' && req.method === 'POST') {
-      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug, bracket: state.bracket, bracketLink: state.bracketLink, bracketAuto: state.bracketAuto, bracketView: state.bracketView };
+      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug, bracket: state.bracket, bracketLink: state.bracketLink, bracketAuto: state.bracketAuto, bracketView: state.bracketView, screen: state.screen, introKick: state.introKick };
       const n = [1, 3, 5, 7].includes((state.maps || []).length) ? state.maps.length : 5;
       state = Object.assign(clone(DEFAULT_STATE), keep, { bestOf: n, maps: seriesMaps(n) });
       broadcast();

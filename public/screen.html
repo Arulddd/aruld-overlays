@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starting soon / BRB / Ending screen</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  body {
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 45%, rgba(var(--deep-rgb), calc(.32 * var(--gk))), transparent 70%),
+      #020409;
+  }
+  /* Background pattern - chosen in the control panel (Look & feel) */
+  .pattern { position: absolute; inset: 0; pointer-events: none; }
+  body[data-pattern="grid"] .pattern {
+    background: linear-gradient(rgba(var(--neon-rgb), .06) 1px, transparent 1px) 0 0 / 60px 60px,
+                linear-gradient(90deg, rgba(var(--neon-rgb), .06) 1px, transparent 1px) 0 0 / 60px 60px; }
+  body[data-pattern="hex"] .pattern {
+    background: rgba(var(--neon-rgb), .16);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2738.11%27%20height%3D%2766%27%20viewBox%3D%270%200%2038.11%2066%27%3E%3Cpath%20d%3D%27M19.05%200.00%20L38.11%2011.00%20L38.11%2033.00%20L19.05%2044.00%20L-0.00%2033.00%20L0.00%2011.00Z%20M0.00%2033.00%20L19.05%2044.00%20L19.05%2066.00%20L0.00%2077.00%20L-19.05%2066.00%20L-19.05%2044.00Z%20M38.11%2033.00%20L57.16%2044.00%20L57.16%2066.00%20L38.11%2077.00%20L19.05%2066.00%20L19.05%2044.00Z%20M0.00%20-33.00%20L19.05%20-22.00%20L19.05%20-0.00%20L0.00%2011.00%20L-19.05%20-0.00%20L-19.05%20-22.00Z%20M38.11%20-33.00%20L57.16%20-22.00%20L57.16%20-0.00%20L38.11%2011.00%20L19.05%20-0.00%20L19.05%20-22.00Z%20M19.05%2066.00%20L38.11%2077.00%20L38.11%2099.00%20L19.05%20110.00%20L-0.00%2099.00%20L0.00%2077.00Z%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27/%3E%3C/svg%3E") 0 0 / 38.11px 66px repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2738.11%27%20height%3D%2766%27%20viewBox%3D%270%200%2038.11%2066%27%3E%3Cpath%20d%3D%27M19.05%200.00%20L38.11%2011.00%20L38.11%2033.00%20L19.05%2044.00%20L-0.00%2033.00%20L0.00%2011.00Z%20M0.00%2033.00%20L19.05%2044.00%20L19.05%2066.00%20L0.00%2077.00%20L-19.05%2066.00%20L-19.05%2044.00Z%20M38.11%2033.00%20L57.16%2044.00%20L57.16%2066.00%20L38.11%2077.00%20L19.05%2066.00%20L19.05%2044.00Z%20M0.00%20-33.00%20L19.05%20-22.00%20L19.05%20-0.00%20L0.00%2011.00%20L-19.05%20-0.00%20L-19.05%20-22.00Z%20M38.11%20-33.00%20L57.16%20-22.00%20L57.16%20-0.00%20L38.11%2011.00%20L19.05%20-0.00%20L19.05%20-22.00Z%20M19.05%2066.00%20L38.11%2077.00%20L38.11%2099.00%20L19.05%20110.00%20L-0.00%2099.00%20L0.00%2077.00Z%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27/%3E%3C/svg%3E") 0 0 / 38.11px 66px repeat; }
+  body[data-pattern="diagonal"] .pattern {
+    background: repeating-linear-gradient(45deg, rgba(var(--neon-rgb), .07) 0 2px, transparent 2px 26px); }
+  body[data-pattern="dots"] .pattern {
+    background: radial-gradient(rgba(var(--neon-rgb), .22) 1.6px, transparent 2.2px) 0 0 / 30px 30px; }
+  body[data-pattern="carbon"] .pattern { opacity: .55;
+    background:
+      linear-gradient(27deg, #151515 5px, transparent 5px) 0 5px,
+      linear-gradient(207deg, #151515 5px, transparent 5px) 10px 0,
+      linear-gradient(27deg, #222 5px, transparent 5px) 0 10px,
+      linear-gradient(207deg, #222 5px, transparent 5px) 10px 5px,
+      linear-gradient(90deg, #1b1b1b 10px, transparent 10px),
+      linear-gradient(#1d1d1d 25%, #1a1a1a 25%, #1a1a1a 50%, transparent 50%, transparent 75%, #242424 75%, #242424);
+    background-size: 20px 20px; }
+  body[data-pattern="plain"] .pattern, body.custom-bg .pattern, body.custom-bg .scan, body[data-scan="off"] .scan { display: none; }
+  .scan { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgba(var(--neon-rgb), .08) 50%, transparent 100%); height: 220px; animation: scan 7s linear infinite; pointer-events: none; }
+  @keyframes scan { from { transform: translateY(-240px); } to { transform: translateY(1100px); } }
+
+  #stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #casterMark { height: 150px; display: flex; align-items: center; justify-content: center; }
+  #casterMark .caster-logo { max-width: 760px; filter: drop-shadow(0 0 22px rgba(var(--neon-rgb), calc(.6 * var(--gk)))); }
+  #casterMark .caster-name { font-family: var(--font-head); font-size: 90px !important; color: #fff; text-shadow: var(--glow); }
+  .event { margin-top: 10px; font-weight: 700; font-size: 26px; letter-spacing: 10px; text-transform: uppercase; color: var(--neon-bright); }
+  h1 { margin: 8px 0 0; font-family: var(--font-head); font-weight: 600; font-size: 168px; line-height: .95; text-transform: uppercase; color: #fff;
+       text-shadow: 0 0 calc(30px * var(--gk)) rgba(var(--neon-rgb), calc(.7 * var(--gk))), 0 0 calc(70px * var(--gk)) rgba(var(--neon-rgb), calc(.35 * var(--gk)));
+       width: 1700px; white-space: nowrap; overflow: hidden; }
+  .bar { width: 520px; height: 4px; margin: 14px 0 0; background: linear-gradient(90deg, transparent, var(--neon), transparent); position: relative; overflow: hidden; box-shadow: var(--glow); }
+  .bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 140px; background: linear-gradient(90deg, transparent, #fff, transparent); animation: sweep 3s ease-in-out infinite; }
+  @keyframes sweep { from { left: -140px; } to { left: 520px; } }
+  .msg { margin-top: 22px; font-weight: 600; font-size: 34px; letter-spacing: 2px; color: var(--label-soft); max-width: 1500px; }
+  .msg:empty { display: none; }
+  .count { margin-top: 30px; display: flex; align-items: center; gap: 22px; }
+  .count .clock { font-family: var(--font-head); font-weight: 600; font-size: 120px; line-height: 1; color: #fff; padding: 12px 44px 2px;
+       border: 2px solid rgba(var(--neon-rgb), .6); background: rgba(var(--deep-rgb), .25); box-shadow: 0 0 24px rgba(var(--neon-rgb), calc(.4 * var(--gk))), inset 0 0 30px rgba(var(--neon-rgb), calc(.2 * var(--gk))); font-variant-numeric: tabular-nums; min-width: 380px; }
+  .count .done { font-family: var(--font-head); font-weight: 600; font-size: 84px; color: var(--neon-bright); text-shadow: var(--glow); text-transform: uppercase; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  .count.off { display: none; }
+
+  .next { margin-top: 46px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .next.off { display: none; }
+  .next .lab { font-weight: 700; font-size: 20px; letter-spacing: 8px; color: var(--label); text-transform: uppercase; }
+  .next .row { display: flex; align-items: center; gap: 28px; padding: 14px 34px; border-top: 2px solid rgba(var(--neon-rgb), .5); border-bottom: 2px solid rgba(var(--neon-rgb), .5);
+       background: linear-gradient(90deg, transparent, rgba(var(--deep-rgb), .35), transparent); }
+  .next .tm { display: flex; align-items: center; gap: 18px; width: 520px; }
+  .next .tm.a { justify-content: flex-end; } .next .tm.b { flex-direction: row-reverse; justify-content: flex-end; }
+  .next .nm { font-weight: 700; font-size: 40px; letter-spacing: 1px; text-transform: uppercase; color: #fff; overflow: hidden; white-space: nowrap; max-width: 420px; }
+  .next .tm.a .nm { text-align: right; }
+  .next .mid { font-family: var(--font-head); font-weight: 600; font-size: 56px; color: var(--neon-bright); text-shadow: var(--glow); min-width: 110px; }
+  .next .tm.lost { opacity: .45; filter: grayscale(1); }
+
+  /* intro (same setting as the matchup screen) */
+  body.intro-run #stage > * { animation: inUp calc(.8s * var(--is)) calc((.1s + var(--n) * .12s) * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  body.intro-run[data-intro="fade"] #stage > * { animation-name: inFade; }
+  body.intro-run[data-intro="zoom"] #stage > * { animation-name: inZoom; }
+  @keyframes inUp { from { opacity: 0; transform: translateY(60px); } }
+  @keyframes inFade { from { opacity: 0; } }
+  @keyframes inZoom { from { opacity: 0; transform: scale(.7); } }
+</style>
+</head>
+<body data-pattern="grid" data-scan="on">
+<div class="pattern"></div>
+<div class="scan"></div>
+<div id="stage">
+  <div id="casterMark" style="--n:0"></div>
+  <div class="event" id="event" style="--n:1"></div>
+  <h1 id="heading" style="--n:2"></h1>
+  <div class="bar" style="--n:3"></div>
+  <div class="msg" id="msg" style="--n:4"></div>
+  <div class="count off" id="count" style="--n:5"></div>
+  <div class="next off" id="next" style="--n:6">
+    <div class="lab" id="nextLab">Up next</div>
+    <div class="row">
+      <div class="tm a" id="tmA"><span class="lg" id="lgA"></span><span class="nm" id="nmA"></span></div>
+      <div class="mid num" id="mid">VS</div>
+      <div class="tm b" id="tmB"><span class="lg" id="lgB"></span><span class="nm" id="nmB"></span></div>
+    </div>
+  </div>
+</div>
+
+<script src="live.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const HEAD = { soon: 'Starting soon', brb: 'Be right back', end: 'Thanks for watching' };
+  const DONE = { soon: 'Starting now', brb: 'Back any second', end: '' };
+  let S = null;
+  function tick() {
+    if (!S) return;
+    const sc = S.screen || {}, kind = HEAD[sc.kind] ? sc.kind : 'soon';
+    const target = Number(sc.target) || 0, left = Math.round((target - Date.now()) / 1000);
+    const box = $('count');
+    if (!target) { box.className = 'count off'; box.innerHTML = ''; return; }
+    box.className = 'count';
+    if (left > 0) {
+      const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
+      const txt = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+      if (!box.querySelector('.clock')) box.innerHTML = '<div class="clock num"></div>';
+      box.querySelector('.clock').textContent = txt;
+    } else {
+      const done = (sc.doneText || '').trim() || DONE[kind];
+      if (!done) { box.className = 'count off'; box.innerHTML = ''; return; }
+      if (!box.querySelector('.done')) box.innerHTML = '<div class="done"></div>';
+      box.querySelector('.done').textContent = done;
+    }
+  }
+  setInterval(tick, 250);
+  connectLive(s => {
+    S = s;
+    setBackdrop(s);
+    const sc = s.screen || {}, kind = HEAD[sc.kind] ? sc.kind : 'soon';
+    const ck = (s.casterLogo || '') + '|' + (s.caster || '');
+    if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, 150); window._ck = ck; }
+    $('event').textContent = [s.event, s.subtitle].filter(Boolean).join('  ·  ');
+    $('heading').textContent = (sc.heading || '').trim() || HEAD[kind];
+    // shrink to fit on one line; a really long heading wraps onto two lines instead
+    const h = $('heading'); h.style.lineHeight = ''; fitText(h, 168, 96);
+    if (h.scrollWidth > h.clientWidth + 1) { h.style.whiteSpace = 'normal'; h.style.fontSize = '96px'; h.style.lineHeight = '1'; }
+    $('msg').textContent = sc.message || '';
+    // next match (or the final result on the ending screen)
+    const show = sc.showMatch !== false, r = seriesScore(s), decided = r.a > s.maps.length / 2 || r.b > s.maps.length / 2;
+    $('next').className = 'next' + (show ? '' : ' off');
+    $('nextLab').textContent = kind === 'end' ? (decided ? 'Final result' : 'Series') : kind === 'brb' ? (r.a + r.b ? 'Series so far' : 'Up next') : 'Up next';
+    $('nmA').textContent = s.teamA.name; $('nmB').textContent = s.teamB.name;
+    $('lgA').innerHTML = logoHTML(s.teamA, 84); $('lgB').innerHTML = logoHTML(s.teamB, 84);
+    $('mid').textContent = (kind === 'end' || (kind === 'brb' && r.a + r.b)) ? `${r.a} – ${r.b}` : 'VS';
+    $('tmA').classList.toggle('lost', kind === 'end' && decided && r.a < r.b);
+    $('tmB').classList.toggle('lost', kind === 'end' && decided && r.b < r.a);
+    fitText($('nmA'), 40, 22); fitText($('nmB'), 40, 22);
+    tick();
+    runIntro(s);
+  });
+</script>
+</body>
+</html>

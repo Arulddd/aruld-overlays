@@ -129,6 +129,47 @@
   .card.done .status { color: var(--neon-bright); }
   .card .wlogo { position: absolute; right: 18px; top: 14px; opacity: .95; }
   .card.done::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--neon); box-shadow: var(--glow); }
+
+  /* How played maps look (Look & feel > Played maps) */
+  .card.wA { --wc: var(--alpha); --wch: var(--alpha-hi); --wcr: var(--alpha-rgb); } .card.wB { --wc: var(--bravo); --wch: var(--bravo-hi); --wcr: var(--bravo-rgb); }
+  body[data-result="team"] .card.done { border-color: var(--wc); box-shadow: inset 0 0 34px rgba(var(--wcr), calc(.45 * var(--gk))), 0 0 18px rgba(var(--wcr), calc(.55 * var(--gk))); }
+  body[data-result="team"] .card.done .pic { border-bottom-color: var(--wc); }
+  body[data-result="team"] .card.done::after { background: var(--wch); box-shadow: 0 0 14px var(--wc); }
+  body[data-result="team"] .card.done .status > span:first-child { color: var(--wch); }
+  .card .stamp { display: none; }
+  body[data-result="stamp"] .card.done .stamp { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; }
+  body[data-result="stamp"] .card.done .stamp span { transform: rotate(-14deg); padding: 6px 18px 2px; border: 5px solid var(--wch); color: #fff;
+    font-family: var(--font-head); font-weight: 600; font-size: 64px; line-height: 1; text-transform: uppercase; letter-spacing: 3px;
+    background: rgba(var(--wcr), .6); box-shadow: 0 0 22px var(--wc); text-shadow: 0 2px 8px rgba(0,0,0,.6); white-space: nowrap; }
+  body[data-count="7"][data-result="stamp"] .card.done .stamp span { font-size: 46px; }
+  body[data-result="faded"] .card.done { opacity: .45; border-color: rgba(var(--neon-rgb), .25); }
+  body[data-result="faded"] .card.done .pic img { filter: grayscale(1) brightness(.6); }
+  body[data-result="faded"] .card.done::after { display: none; }
+
+  /* When the series is won: highlight the winners, fade the other team */
+  .wbadge { display: none; }
+  body[data-seriesend="on"] .side.won .wbadge { display: block; margin-top: 2px; padding: 3px 16px 1px; font-family: var(--font-head); font-weight: 600; font-size: 28px; letter-spacing: 6px; color: #04060a; background: var(--neon-bright); box-shadow: var(--glow); }
+  body[data-seriesend="on"][data-vs="compact"] .side.won .wbadge { font-size: 22px; padding: 2px 12px 0; }
+  body[data-seriesend="on"] .side.won .logo-wrap { filter: drop-shadow(0 0 32px rgba(var(--bright-rgb), calc(.9 * var(--gk)))); }
+  body[data-seriesend="on"] .side.lost { opacity: .4; filter: grayscale(1); transition: opacity .6s, filter .6s; }
+
+  /* Intro animation (Look & feel > Intro) */
+  body.intro-run[data-intro="slide"] header { animation: inDown calc(.7s * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  body.intro-run[data-intro="slide"] .side.a { animation: inLeft calc(.8s * var(--is)) calc(.15s * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  body.intro-run[data-intro="slide"] .side.b { animation: inRight calc(.8s * var(--is)) calc(.15s * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  body.intro-run[data-intro="slide"] .mid { animation: inZoom calc(.6s * var(--is)) calc(.35s * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  body.intro-run[data-intro="slide"] .card { animation: inUp calc(.7s * var(--is)) calc((.45s + var(--i) * .09s) * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  body.intro-run[data-intro="fade"] header, body.intro-run[data-intro="fade"] .side, body.intro-run[data-intro="fade"] .mid { animation: inFade calc(.9s * var(--is)) calc(.1s * var(--is)) ease both; }
+  body.intro-run[data-intro="fade"] .card { animation: inFade calc(.9s * var(--is)) calc((.35s + var(--i) * .12s) * var(--is)) ease both; }
+  body.intro-run[data-intro="zoom"] header, body.intro-run[data-intro="zoom"] .versus { animation: inZoom calc(.7s * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  body.intro-run[data-intro="zoom"] .card { animation: inFlip calc(.7s * var(--is)) calc((.3s + var(--i) * .1s) * var(--is)) cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes inDown { from { opacity: 0; transform: translateY(-60px); } }
+  @keyframes inUp { from { opacity: 0; transform: translateY(90px); } }
+  @keyframes inLeft { from { opacity: 0; transform: translateX(-260px); } }
+  @keyframes inRight { from { opacity: 0; transform: translateX(260px); } }
+  @keyframes inZoom { from { opacity: 0; transform: scale(.6); } }
+  @keyframes inFade { from { opacity: 0; } }
+  @keyframes inFlip { from { opacity: 0; transform: perspective(900px) rotateY(80deg); } }
 </style>
 </head>
 <body data-pattern="grid" data-shape="clipped" data-scan="on" data-layout="hvm" data-header="on" data-vs="full">
@@ -146,6 +187,7 @@
     <div class="logo-wrap" id="logoA"></div>
     <div class="tname" id="nameA"></div>
     <div class="ttag" id="tagA"></div>
+    <div class="wbadge">WINNERS</div>
   </div>
   <div class="mid">
     <div class="vs">VS</div>
@@ -156,6 +198,7 @@
     <div class="logo-wrap" id="logoB"></div>
     <div class="tname" id="nameB"></div>
     <div class="ttag" id="tagB"></div>
+    <div class="wbadge">WINNERS</div>
   </div>
 </div>
 
@@ -166,13 +209,8 @@
 <script>
   const $ = id => document.getElementById(id);
   connectLive(s => {
-    // Optional custom background (set per caster in the control panel)
-    if (window._bg !== (s.matchupBg || '')) {
-      window._bg = s.matchupBg || '';
-      document.body.style.background = window._bg
-        ? `url("brand/${encodeURIComponent(window._bg)}") center / cover no-repeat, #020409` : '';
-      document.body.classList.toggle('custom-bg', !!window._bg);
-    }
+    // background image (with dim / blur) and moving effects - set in the control panel
+    setBackdrop(s);
     const ck = (s.casterLogo || '') + '|' + (s.caster || '');
     if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, 105); window._ck = ck; }
     $('event').textContent = s.event || '';
@@ -187,12 +225,16 @@
     $('bo').textContent = `BEST OF ${s.maps.length}`;
 
     const decided = sc.a > s.maps.length / 2 || sc.b > s.maps.length / 2;
+    document.querySelector('.side.a').classList.toggle('won', decided && sc.a > sc.b);
+    document.querySelector('.side.a').classList.toggle('lost', decided && sc.a < sc.b);
+    document.querySelector('.side.b').classList.toggle('won', decided && sc.b > sc.a);
+    document.querySelector('.side.b').classList.toggle('lost', decided && sc.b < sc.a);
     document.body.dataset.count = s.maps.length;
     $('maps').innerHTML = s.maps.map((m, i) => {
       let cls = '', status = '<span>Upcoming</span>', wl = '';
       if (m.winner) {
         const t = m.winner === 'A' ? s.teamA : s.teamB;
-        cls = 'done';
+        cls = 'done w' + m.winner;
         status = `<span>${esc(t.tag || t.name)} win</span><span class="sc">${esc(m.score)}</span>`;
         wl = `<div class="wlogo">${logoHTML(t, 44)}</div>`;
       } else if (i === s.currentMap && !decided) {
@@ -202,7 +244,8 @@
         status = '<span>Not played</span>';
       }
       const pic = m.image ? `<img src="maps/${encodeURIComponent(m.image)}" alt="">` : `<div class="ph">${esc(m.map || 'TBD')}</div>`;
-      return `<div class="card ${cls}"><div class="pic">${pic}</div>
+      const stamp = m.winner ? `<div class="stamp"><span>${esc((m.winner === 'A' ? s.teamA : s.teamB).tag || (m.winner === 'A' ? s.teamA : s.teamB).name)} WIN</span></div>` : '';
+      return `<div class="card ${cls}" style="--i:${i}"><div class="pic">${pic}${stamp}</div>
         <div class="body">${wl}
         <div class="no">MAP ${i + 1}</div>
         <div class="mode">${esc(m.mode)}</div>
@@ -221,6 +264,7 @@
     });
     const compact = document.body.dataset.vs === 'compact';
     fitText($('nameA'), compact ? 40 : 36, 22); fitText($('nameB'), compact ? 40 : 36, 22);
+    runIntro(s);
   });
 </script>
 </body>

@@ -42,6 +42,11 @@
   .swatch.on { border-color: #fff; box-shadow: 0 0 8px rgba(255,255,255,.5); }
   .cpick { height: 38px; padding: 2px; cursor: pointer; }
   input[type=range] { width: 100%; accent-color: var(--neon); padding: 0; border: none; background: none; }
+  .segs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .segs button.on { background: linear-gradient(180deg, #1e9bff, #0a4fd6); border-color: #5cc8ff; color: #fff; }
+  .cdleft { font: 700 20px 'Rajdhani', sans-serif; letter-spacing: 2px; color: #5cffb0; margin-left: 6px; white-space: nowrap; flex: none; }
+  .subhead { margin: 22px 0 2px; padding-top: 12px; border-top: 1px solid rgba(30,155,255,.25); font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--neon-bright); }
+  .subhead span { letter-spacing: 1px; text-transform: none; color: #6f8aa6; font-weight: 600; }
   .ptabs { margin-left: 8px; text-transform: none; letter-spacing: 1px; }
   .ptabs a { cursor: pointer; color: #6f8aa6; } .ptabs a.on { color: #fff; text-decoration: underline; }
   .pvbox { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #1b2b44;
@@ -211,11 +216,63 @@
             <select id="thHeader"><option value="on">Show</option><option value="off">Hide</option></select></div>
         </div>
         <label class="toggle" style="margin-top:10px"><input type="checkbox" id="thScan"> MOVING SCAN LINE ON MATCHUP SCREEN</label>
+
+        <div class="subhead">Played maps &amp; intro <span>(matchup screen)</span></div>
+        <div class="row">
+          <div><label>How played maps look</label>
+            <select data-th="result" data-pv="matchup">
+              <option value="standard">Standard (accent colour)</option><option value="team">Winner's team colour (glow)</option>
+              <option value="stamp">"WIN" stamp on the picture</option><option value="faded">Faded out (upcoming maps stand out)</option>
+            </select></div>
+          <div><label>Intro animation</label>
+            <div class="row"><select data-th="intro" data-pv="matchup"><option value="slide">Slide in</option><option value="fade">Fade in</option><option value="zoom">Zoom / flip in</option><option value="off">Off</option></select>
+              <select data-th="introSpeed" data-pv="matchup" style="max-width:110px"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select></div></div>
+        </div>
+        <div class="row" style="align-items:center;margin-top:8px">
+          <label class="toggle" style="margin:0"><input type="checkbox" data-th="seriesEnd" data-pv="matchup"> WHEN THE SERIES IS WON: "WINNERS" BADGE, FADE THE OTHER TEAM</label>
+          <button style="flex:none" onclick="playIntro()" title="Plays the intro on every screen that's open, including OBS">▶ Play intro now</button>
+        </div>
+        <div class="hint" style="margin-top:4px">The intro plays when a screen opens in OBS. In OBS tick <b>"Refresh browser when scene becomes active"</b> on the source to play it each time you switch to that scene.</div>
+
+        <div class="subhead">Background effects <span>(matchup, bracket &amp; stream screens)</span></div>
+        <div class="row">
+          <div><label>Moving effect</label>
+            <select data-th="fx" data-pv="matchup"><option value="none">None</option><option value="embers">Embers (rising glow)</option><option value="sparks">Sparks</option>
+              <option value="snow">Snow</option><option value="smoke">Smoke / fog</option><option value="dust">Floating dust</option></select></div>
+          <div><label>Amount <span data-val="fxAmount"></span></label><input type="range" data-th="fxAmount" data-pv="matchup" min="20" max="200" step="10"></div>
+        </div>
+        <div class="row">
+          <div><label>Darken background image <span data-val="bgDim"></span></label><input type="range" data-th="bgDim" data-pv="matchup" min="0" max="80" step="5"></div>
+          <div><label>Blur background image <span data-val="bgBlur"></span></label><input type="range" data-th="bgBlur" data-pv="matchup" min="0" max="20" step="1"></div>
+        </div>
+        <div class="hint" style="margin-top:4px">Darken and blur only affect an uploaded background image - handy when a busy picture makes text hard to read.</div>
+
+        <div class="subhead">Scorebug</div>
+        <div class="row">
+          <div><label>Next to the map number</label>
+            <select data-th="sbInfo" data-pv="scorebug"><option value="map">Map name</option><option value="mode">Game mode</option><option value="both">Mode + map name</option><option value="number">Nothing</option></select></div>
+          <div><label>Map result markers</label>
+            <select data-th="sbPips" data-pv="scorebug"><option value="bar">Slanted bars</option><option value="dot">Dots</option><option value="square">Squares</option><option value="off">Hidden</option></select></div>
+        </div>
+        <div class="row" style="align-items:end">
+          <div><label>Background see-through <span data-val="sbOpacity"></span></label><input type="range" data-th="sbOpacity" data-pv="scorebug" min="40" max="100" step="5"></div>
+          <div><label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-th="sbTeamColours" data-pv="scorebug"> TEAM COLOURS ON THE SCOREBUG</label></div>
+        </div>
+
+        <div class="subhead">Bracket</div>
+        <div class="row" style="flex-wrap:wrap;gap:4px 18px">
+          <label class="toggle" style="flex:none;margin:0"><input type="checkbox" data-th="brSeeds" data-pv="bracket"> SEEDS</label>
+          <label class="toggle" style="flex:none;margin:0"><input type="checkbox" data-th="brScores" data-pv="bracket"> SCORES</label>
+          <label class="toggle" style="flex:none;margin:0"><input type="checkbox" data-th="brLogos" data-pv="bracket"> TEAM LOGOS</label>
+          <label class="toggle" style="flex:none;margin:0"><input type="checkbox" data-th="brCompact" data-pv="bracket"> COMPACT (FITS BIG BRACKETS BIGGER)</label>
+        </div>
+        <label>Connecting lines</label>
+        <select data-th="brLines" data-pv="bracket"><option value="glow">Glowing neon</option><option value="thin">Thin and plain</option><option value="curved">Curved</option><option value="none">Hidden</option></select>
         <div class="row" style="margin-top:10px"><button class="danger" style="flex:none" onclick="resetTheme()">Reset look to default</button></div>
         <div class="hint">Changes show live on stream. Everything here is saved when you save your caster profile.</div>
       </div>
       <div>
-        <label>Live preview <span class="ptabs"><a id="pvM" class="on" onclick="setPreview('matchup')">Matchup</a> · <a id="pvS" onclick="setPreview('scorebug')">Scorebug</a> · <a id="pvB" onclick="setPreview('bracket')">Bracket</a></span></label>
+        <label>Live preview <span class="ptabs"><a id="pvM" class="on" onclick="setPreview('matchup')">Matchup</a> · <a id="pvS" onclick="setPreview('scorebug')">Scorebug</a> · <a id="pvB" onclick="setPreview('bracket')">Bracket</a> · <a id="pvX" onclick="setPreview('screen')">Screens</a></span></label>
         <div class="pvbox" id="pvbox"><iframe id="pvframe" src="matchup.html?preview=1" title="Preview" scrolling="no"></iframe></div>
       </div>
     </div>
@@ -240,6 +297,44 @@
     <div class="hint">Your API key stays on this PC only - it's never shown on stream. Free Challonge accounts get around 500 requests a month: each Load/Refresh uses 1, and auto-refresh every 5 minutes uses about 12 an hour.</div>
     <label style="margin-top:12px">Preview (what the bracket screen shows on stream)</label>
     <div class="pvbox" id="pvboxB" style="max-width:960px"><iframe id="pvframeB" data-src="bracket.html?preview=1" title="Bracket preview" scrolling="no"></iframe></div>
+  </section>
+
+  <section class="wide" data-tab="casting" id="screensSec">
+    <h2>Stream screens <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(OBS screen: http://localhost:7777/screen.html - Starting soon, BRB and Ending)</span></h2>
+    <div class="lookgrid">
+      <div>
+        <label>Which screen</label>
+        <div class="segs" id="scKinds">
+          <button data-kind="soon" onclick="setScreen({kind:'soon'})">Starting soon</button>
+          <button data-kind="brb" onclick="setScreen({kind:'brb'})">Be right back</button>
+          <button data-kind="end" onclick="setScreen({kind:'end'})">Thanks for watching</button>
+        </div>
+        <div class="row">
+          <div><label>Heading <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(blank = the screen's name)</span></label><input id="scHeading" placeholder="e.g. Grand Finals starting soon"></div>
+        </div>
+        <label>Message line (optional)</label><input id="scMessage" placeholder="e.g. Grab a drink - we're back after this break">
+        <label>Countdown</label>
+        <div class="row" style="align-items:center;flex-wrap:wrap">
+          <button style="flex:none" onclick="startCountdown(2)">2 min</button>
+          <button style="flex:none" onclick="startCountdown(5)">5 min</button>
+          <button style="flex:none" onclick="startCountdown(10)">10 min</button>
+          <button style="flex:none" onclick="startCountdown(15)">15 min</button>
+          <input id="scMins" type="number" min="1" max="600" placeholder="mins" style="flex:none;width:80px">
+          <button style="flex:none" onclick="startCountdown(+$('scMins').value)">Start</button>
+          <button style="flex:none" onclick="addMinute()" title="Add a minute to the running countdown">+1 min</button>
+          <button class="danger" style="flex:none" onclick="stopCountdown()">Clear</button>
+          <span id="scLeft" class="cdleft"></span>
+        </div>
+        <label>When the countdown ends, show <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(blank = "Starting now" / "Back any second")</span></label>
+        <input id="scDone" placeholder="e.g. Going live!">
+        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="scShowMatch"> SHOW THE TEAMS (UP NEXT / SCORE / FINAL RESULT)</label>
+      </div>
+      <div>
+        <label>Preview</label>
+        <div class="pvbox" id="pvboxX"><iframe id="pvframeX" data-src="screen.html?preview=1" title="Screen preview" scrolling="no"></iframe></div>
+        <div class="hint">Uses your caster logo, colours, fonts, background and effects from the Customisation tab.</div>
+      </div>
+    </div>
   </section>
 
   <section id="teamA" data-tab="casting"></section>
@@ -306,7 +401,7 @@
     $('matchupBg').innerHTML = ['<option value="">— Default —</option>']
       .concat(brands.map(f => `<option ${f === S.matchupBg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     renderBrand();
-    renderTheme(); setTimeout(fitPreview, 0);
+    renderTheme(); renderScreen(); setTimeout(fitPreview, 0);
     $('showScorebug').checked = !!S.showScorebug;
     $('bestOf').value = String(S.maps.length);
     $('stripVal').textContent = `Position: ${+S.stripY || 204}px`;
@@ -361,7 +456,7 @@
   }
 
   // ---- Look & feel ----
-  const THEME_DEFAULT = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full', fontHead: 'Teko', fontText: 'Rajdhani' };
+  const THEME_DEFAULT = Object.assign({}, DEFAULT_THEME);   // defaults live in live.js
   let userFonts = [];
   const PRESETS = [['Aruld blue', '#1e9bff'], ['Ice', '#22d3ee'], ['Toxic', '#39ff88'], ['Gold', '#ffb020'], ['Orange', '#ff7a1a'],
                    ['Crimson', '#ff2d55'], ['Pink', '#ff4fd8'], ['Purple', '#a855f7'], ['White', '#e5e7eb']];
@@ -377,14 +472,45 @@
     $('fsHead').style.fontFamily = fontStack(t.fontHead, 'Teko'); $('fsText').style.fontFamily = fontStack(t.fontText, 'Rajdhani');
     $('fsHead').style.fontWeight = 600; $('fsText').style.fontWeight = 700;
     $('thLayout').value = t.layout || 'hvm'; $('thVs').value = t.vs || 'full'; $('thHeader').value = t.header === false ? 'off' : 'on';
+    document.querySelectorAll('[data-th]').forEach(el => { const v = t[el.dataset.th]; if (el.type === 'checkbox') el.checked = v !== false; else el.value = v; });
+    showThVals(t);
     $('swatches').innerHTML = PRESETS.map(([n, c]) =>
       `<button class="swatch ${c.toLowerCase() === String(t.accent).toLowerCase() ? 'on' : ''}" title="${n}" style="background:${c}" onclick="setTheme({accent:'${c}'})"></button>`).join('');
   }
+  const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%' };
+  function showThVals(t) { document.querySelectorAll('[data-val]').forEach(el => { const k = el.dataset.val; el.textContent = `(${t[k]}${TH_UNITS[k] || ''})`; }); }
+  // ---- Stream screens (Starting soon / BRB / Ending) ----
+  const scr = () => (S.screen = Object.assign({ kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true }, S.screen || {}));
+  function renderScreen() {
+    const c = scr();
+    document.querySelectorAll('#scKinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === c.kind));
+    if (document.activeElement !== $('scHeading')) $('scHeading').value = c.heading || '';
+    if (document.activeElement !== $('scMessage')) $('scMessage').value = c.message || '';
+    if (document.activeElement !== $('scDone')) $('scDone').value = c.doneText || '';
+    $('scShowMatch').checked = c.showMatch !== false;
+    showLeft();
+  }
+  function setScreen(patch) { Object.assign(scr(), patch); renderScreen(); send(true); }
+  function startCountdown(mins) { if (!(mins > 0)) return alert('Type how many minutes first.'); setScreen({ target: Date.now() + Math.round(mins * 60000) }); }
+  function addMinute() { const c = scr(); setScreen({ target: Math.max(Date.now(), c.target || 0) + 60000 }); }
+  function stopCountdown() { setScreen({ target: 0 }); }
+  function showLeft() {
+    if (!S) return; const t = scr().target, el = $('scLeft');
+    if (!t) { el.textContent = ''; return; }
+    const left = Math.round((t - Date.now()) / 1000);
+    el.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : 'Finished';
+  }
+  setInterval(showLeft, 1000);
+  // Play the intro on every open screen (OBS included)
+  function playIntro() { S.introKick = (S.introKick || 0) + 1; setPreview('matchup'); send(true); }
   function setTheme(patch) { Object.assign(theme(), patch); renderTheme(); send(true); }
   function resetTheme() { S.theme = Object.assign({}, THEME_DEFAULT); S.matchupBg = ''; $('matchupBg').value = ''; renderTheme(); send(true); }
+  let pvNow = 'matchup';
   function setPreview(which) {
+    if (which === pvNow && $('pvframe').src) return;
+    pvNow = which;
     $('pvframe').src = which + '.html?preview=1';
-    $('pvM').classList.toggle('on', which === 'matchup'); $('pvS').classList.toggle('on', which === 'scorebug'); $('pvB').classList.toggle('on', which === 'bracket');
+    $('pvM').classList.toggle('on', which === 'matchup'); $('pvS').classList.toggle('on', which === 'scorebug'); $('pvB').classList.toggle('on', which === 'bracket'); $('pvX').classList.toggle('on', which === 'screen');
   }
   function fitPreview() {
     document.querySelectorAll('.pvbox').forEach(box => { const w = box.clientWidth, f = box.querySelector('iframe'); if (w && f) f.style.transform = `scale(${w / 1920})`; });
@@ -394,7 +520,8 @@
     if (!['casting', 'tournament', 'custom'].includes(name)) name = 'casting';
     document.querySelectorAll('.grid > section[data-tab]').forEach(sec => sec.classList.toggle('tab-on', sec.dataset.tab === name));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
-    if (name === 'tournament') { const f = $('pvframeB'); if (!f.src) f.src = f.dataset.src; }   // only load the bracket preview when it's wanted
+    if (name === 'tournament') { const f = $('pvframeB'); if (!f.src) f.src = f.dataset.src; }
+    if (name === 'casting') { const f = $('pvframeX'); if (!f.src) f.src = f.dataset.src; }   // only load the bracket preview when it's wanted
     try { localStorage.setItem('aruldPanelTab', name); } catch (e) {}
     fitPreview();
   }
@@ -427,6 +554,17 @@
     if (el.id === 'chAuto') { fetch('/api/challonge/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auto: Number(el.value) }) }); return; }
     if (el.id === 'chView') { fetch('/api/challonge/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ view: el.value }) }); return; }
     if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
+    if (el.id === 'scHeading') { scr().heading = el.value; return send(); }
+    if (el.id === 'scMessage') { scr().message = el.value; return send(); }
+    if (el.id === 'scDone') { scr().doneText = el.value; return send(); }
+    if (el.id === 'scShowMatch') { scr().showMatch = el.checked; return send(true); }
+    if (el.dataset && el.dataset.th) {
+      const k = el.dataset.th, t = theme();
+      t[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+      showThVals(t);
+      if (el.dataset.pv) setPreview(el.dataset.pv);
+      return send(el.type !== 'range');
+    }
     if (el.id === 'thAccent') { theme().accent = el.value; renderTheme(); return send(); }
     if (el.id === 'thAlpha') { theme().alpha = el.value; return send(); }
     if (el.id === 'thBravo') { theme().bravo = el.value; return send(); }
@@ -589,7 +727,7 @@
   async function checkOverlays() {
     try {
       const r = await (await fetch('/api/clients')).json();
-      const names = { scorebug: 'Scorebug', 'scorebug-classic': 'Classic scorebug', matchup: 'Matchup', bracket: 'Bracket' };
+      const names = { scorebug: 'Scorebug', 'scorebug-classic': 'Classic scorebug', matchup: 'Matchup', bracket: 'Bracket', screen: 'Stream screen' };
       if (!r.overlays.length) {
         $('overlayStatus').innerHTML = '<span class="dim">No overlays connected. Add them in OBS as Browser sources (see README), or check OBS is open.</span>';
         return;

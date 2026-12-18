@@ -78,6 +78,16 @@
   .ltile .logo-img { width: 100% !important; height: 100% !important; }
   .ltile .logo-fallback { border: none; width: 100% !important; height: 100% !important; font-size: 22px !important; }
 
+  /* Scorebug options (Look & feel > Scorebug) */
+  .hdr { background: linear-gradient(180deg, rgba(4,8,14,var(--sbo)) 0%, rgba(4,6,10,var(--sbo)) 100%); }
+  .strip, .ltile { background: rgba(4,6,10,var(--sbo)); }
+  body[data-sbteam="off"] .hdr.alpha::after, body[data-sbteam="off"] .hdr.bravo::after { background: var(--neon); }
+  body[data-sbteam="off"] .hdr.alpha .wins, body[data-sbteam="off"] .hdr.bravo .wins { background: linear-gradient(180deg, var(--neon-bright), var(--neon-deep)); }
+  body[data-sbteam="off"] .ltile.alpha, body[data-sbteam="off"] .ltile.bravo { border-bottom-color: var(--neon); }
+  body[data-sbpips="dot"] .pip { width: 11px; height: 11px; border-radius: 50%; transform: none; }
+  body[data-sbpips="square"] .pip { width: 12px; height: 12px; transform: none; }
+  body[data-sbpips="off"] .pips, body[data-sbpips="off"] #pipSep { display: none; }
+
   .bump { animation: bump .6s ease-out; }
   @keyframes bump { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 </style>
@@ -97,8 +107,8 @@
   <div class="ltile bravo" id="logoB"></div>
 
   <div class="strip">
-    <span id="mapNo">MAP 1</span><span class="sep"></span>
-    <span class="mapname" id="mapName"></span><span class="sep" id="mapSep"></span>
+    <span id="mapNo">MAP 1</span><span class="sep" id="sep1"></span>
+    <span class="mapname" id="mapName"></span><span class="sep" id="pipSep"></span>
     <div class="pips" id="pips"></div>
   </div>
 
@@ -136,8 +146,14 @@
 
     const m = s.maps[s.currentMap] || {};
     $('mapNo').textContent = `MAP ${s.currentMap + 1}`;
-    $('mapName').textContent = m.map || '';
-    $('mapName').style.display = $('mapSep').style.display = m.map ? '' : 'none';
+    // what the strip shows next to the map number (Look & feel > Scorebug)
+    const info = (window.THEME || {}).sbInfo || 'map';
+    const label = info === 'mode' ? (m.mode || '') : info === 'both' ? [MODE_SHORT[m.mode] || m.mode, m.map].filter(Boolean).join(' · ') : info === 'number' ? '' : (m.map || '');
+    $('mapName').textContent = label;
+    $('mapName').style.display = label ? '' : 'none';
+    // the little diamond before the pips only shows when there's something either side of it
+    $('pipSep').style.display = label ? '' : 'none';
+    $('sep1').style.display = label || (window.THEME || {}).sbPips !== 'off' ? '' : 'none';
     $('pips').classList.toggle('many', s.maps.length > 5); document.querySelector('.strip').classList.toggle('many', s.maps.length > 5);
     $('pips').innerHTML = s.maps.map((mp, i) =>
       `<div class="pip ${mp.winner || (i === s.currentMap ? 'live' : '')}"></div>`).join('');

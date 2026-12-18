@@ -1,7 +1,7 @@
 // Shared live-update helper for the overlays.
 // Connects to the local server and calls onState(state) on every change.
 // Bump this whenever the overlay files change
-const OVERLAY_VERSION = 12;
+const OVERLAY_VERSION = 13;
 
 function connectLive(onState) {
   let es, last = null;
@@ -54,7 +54,15 @@ function fitText(el, maxPx, minPx) {
 }
 
 // ---- Look & feel (colours, pattern, card shape, glow) ----
-const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full', fontHead: 'Teko', fontText: 'Rajdhani' };
+const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full', fontHead: 'Teko', fontText: 'Rajdhani',
+  // matchup: how played maps look, the series winner, and the intro animation
+  result: 'standard', seriesEnd: true, intro: 'slide', introSpeed: 'normal',
+  // background: moving effect + dim/blur for an uploaded background image
+  fx: 'none', fxAmount: 100, bgDim: 0, bgBlur: 0,
+  // scorebug
+  sbTeamColours: true, sbInfo: 'map', sbPips: 'bar', sbOpacity: 100,
+  // bracket
+  brSeeds: true, brScores: true, brLogos: true, brLines: 'glow', brCompact: false };
 // Built-in fonts (files in fonts/, declared in common.css). Uploaded fonts are stored as "file:<name>".
 const BUILTIN_FONTS = ['Teko', 'Rajdhani', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Saira Condensed', 'Anton', 'Russo One', 'Orbitron', 'Exo 2', 'Chakra Petch', 'Montserrat'];
 const _loadedFonts = {};
@@ -82,6 +90,7 @@ const toHex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 let _themeKey = '';
 function applyTheme(theme) {
   const t = Object.assign({}, DEFAULT_THEME, theme || {});
+  window.THEME = t;
   const key = JSON.stringify(t);
   if (key === _themeKey) return;
   _themeKey = key;
@@ -97,6 +106,7 @@ function applyTheme(theme) {
     '--tint-dark': toHex(mix(A, [2, 5, 10], .82)), '--tint-darker': toHex(mix(A, [3, 6, 11], .9)),
     '--alpha': toHex(al), '--alpha-hi': toHex(mix(al, W, .2)),
     '--bravo': toHex(br), '--bravo-hi': toHex(mix(br, W, .2)),
+    '--alpha-rgb': al.join(','), '--bravo-rgb': br.join(','),
     '--gk': String(Math.max(0, Math.min(2, (Number(t.glow) || 0) / 100))),
     '--font-head': fontStack(t.fontHead, 'Teko'),
     '--font-text': fontStack(t.fontText, 'Rajdhani')
@@ -104,6 +114,11 @@ function applyTheme(theme) {
   const root = document.documentElement.style;
   for (const k in vars) root.setProperty(k, vars[k]);
   const apply = () => {
+    const d = document.body.dataset;
+    d.result = t.result; d.seriesend = t.seriesEnd === false ? 'off' : 'on';
+    d.sbteam = t.sbTeamColours === false ? 'off' : 'on'; d.sbpips = t.sbPips; d.sbinfo = t.sbInfo;
+    d.brseeds = t.brSeeds === false ? 'off' : 'on'; d.brscores = t.brScores === false ? 'off' : 'on'; d.brlogos = t.brLogos === false ? 'off' : 'on'; d.brlines = t.brLines;
+    document.documentElement.style.setProperty('--sbo', String(Math.max(.2, Math.min(1, (Number(t.sbOpacity) || 100) / 100))));
     document.body.dataset.pattern = t.pattern || 'grid';
     document.body.dataset.shape = t.shape || 'clipped';
     document.body.dataset.scan = t.scan === false ? 'off' : 'on';
@@ -112,4 +127,103 @@ function applyTheme(theme) {
     document.body.dataset.vs = t.vs === 'compact' ? 'compact' : 'full';
   };
   document.body ? apply() : document.addEventListener('DOMContentLoaded', apply);
+}
+
+
+// ---- Backdrop: uploaded background image (with dim + blur) and moving particle effects ----
+// Pages that want it call setBackdrop(state) on every update. Needs <div class="pattern"> in the page.
+function setBackdrop(s) {
+  const t = window.THEME || DEFAULT_THEME;
+  let img = document.getElementById('bgimg');
+  if (!img) {
+    img = document.createElement('div'); img.id = 'bgimg';
+    const dim = document.createElement('div'); dim.id = 'bgdim';
+    const cv = document.createElement('canvas'); cv.id = 'fx';
+    document.body.prepend(img, dim);
+    const after = document.querySelector('.scan') || document.querySelector('.pattern');
+    after ? after.after(cv) : document.body.prepend(cv);
+    const st = document.createElement('style');
+    st.textContent = `#bgimg, #bgdim, #fx { position: absolute; inset: 0; pointer-events: none; }
+      #bgimg { background: center / cover no-repeat; transform: scale(1.04); display: none; }
+      #bgdim { background: #000; opacity: 0; display: none; }
+      body.custom-bg #bgimg, body.custom-bg #bgdim { display: block; }
+      #fx { width: 1920px; height: 1080px; }`;
+    document.head.appendChild(st);
+  }
+  const bg = s.matchupBg || '';
+  if (img.dataset.src !== bg) { img.dataset.src = bg; img.style.backgroundImage = bg ? `url("brand/${encodeURIComponent(bg)}")` : ''; }
+  document.body.classList.toggle('custom-bg', !!bg);
+  img.style.filter = Number(t.bgBlur) > 0 ? `blur(${Math.min(30, Number(t.bgBlur))}px)` : '';
+  document.getElementById('bgdim').style.opacity = String(Math.max(0, Math.min(.9, (Number(t.bgDim) || 0) / 100)));
+  startFx(t.fx, Number(t.fxAmount) || 100, t.accent);
+}
+
+let _fx = null;
+function startFx(kind, amount, accent) {
+  const key = kind + '|' + amount + '|' + accent;
+  if (_fx && _fx.key === key) return;
+  if (_fx) cancelAnimationFrame(_fx.raf);
+  const cv = document.getElementById('fx'); if (!cv) return;
+  const ctx = cv.getContext('2d'); cv.width = 1920; cv.height = 1080; ctx.clearRect(0, 0, 1920, 1080);
+  _fx = { key, raf: 0 };
+  if (!kind || kind === 'none') return;
+  const A = hexRgb(accent) || [30, 155, 255], W = 1920, H = 1080;
+  const col = kind === 'snow' ? [255, 255, 255] : kind === 'embers' ? mix(A, [255, 255, 255], .25) : kind === 'sparks' ? mix(A, [255, 255, 255], .5) : mix(A, [255, 255, 255], .15);
+  // one soft glowing dot, drawn once and reused for every particle
+  const spr = document.createElement('canvas'); spr.width = spr.height = 64;
+  const sg = spr.getContext('2d'), gr = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const soft = kind === 'smoke';
+  gr.addColorStop(0, `rgba(${col},${soft ? .5 : 1})`); gr.addColorStop(soft ? .5 : .25, `rgba(${col},${soft ? .22 : .55})`); gr.addColorStop(1, `rgba(${col},0)`);
+  sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64);
+  const base = { embers: 80, sparks: 45, snow: 110, smoke: 22, dust: 90 }[kind] || 60;
+  const n = Math.round(base * Math.max(.2, Math.min(2, amount / 100)));
+  const R = (a, b) => a + Math.random() * (b - a);
+  const make = (first) => {
+    const p = { x: R(0, W), y: first ? R(0, H) : 0, life: 0, seed: R(0, 6.28) };
+    if (kind === 'embers') Object.assign(p, { y: first ? R(0, H) : H + 20, vx: R(-.3, .3), vy: R(-1.3, -.45), r: R(6, 16), a: R(.55, 1) });
+    if (kind === 'sparks') Object.assign(p, { y: first ? R(0, H) : H + 20, vx: R(-.6, .6), vy: R(-4, -2), r: R(2, 5), a: R(.5, 1) });
+    if (kind === 'snow')   Object.assign(p, { y: first ? R(0, H) : -20, vx: R(-.3, .3), vy: R(.5, 1.6), r: R(3, 8), a: R(.3, .85) });
+    if (kind === 'smoke')  Object.assign(p, { y: first ? R(0, H) : H + 200, vx: R(-.3, .3), vy: R(-.4, -.15), r: R(200, 380), a: R(.16, .3) });
+    if (kind === 'dust')   Object.assign(p, { vx: R(-.15, .15), vy: R(-.15, .15), r: R(2, 5), a: R(.15, .5) });
+    return p;
+  };
+  const ps = Array.from({ length: n }, () => make(true));
+  let lastT = performance.now();
+  const frame = now => {
+    const dt = Math.min(3, (now - lastT) / 16.67); lastT = now;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = kind === 'smoke' ? 'source-over' : 'lighter';
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i]; p.life += dt;
+      p.x += (p.vx + Math.sin(p.life * .02 + p.seed) * (kind === 'snow' ? .4 : .2)) * dt; p.y += p.vy * dt;
+      const flick = kind === 'embers' || kind === 'dust' ? .6 + .4 * Math.sin(p.life * .08 + p.seed) : 1;
+      if (kind === 'sparks') {   // short streaks
+        ctx.globalAlpha = p.a; ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = p.r * .5;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 6, p.y - p.vy * 6); ctx.stroke();
+        ctx.globalAlpha = p.a * .8; ctx.drawImage(spr, p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4);
+      } else {
+        ctx.globalAlpha = p.a * flick; ctx.drawImage(spr, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+      }
+      const out = p.y < -p.r * 2 - 30 || p.y > H + p.r * 2 + 30 || p.x < -p.r * 2 - 40 || p.x > W + p.r * 2 + 40;
+      if (out) { if (kind === 'dust') { p.x = (p.x + W) % W; p.y = (p.y + H) % H; } else ps[i] = make(false); }
+    }
+    ctx.globalAlpha = 1;
+    _fx.raf = requestAnimationFrame(frame);
+  };
+  _fx.raf = requestAnimationFrame(frame);
+}
+
+// ---- Intro animation: runs when the page opens, or when the panel asks for a replay ----
+function runIntro(s) {
+  const t = window.THEME || DEFAULT_THEME;
+  const kick = s.introKick || 0;
+  if (window._introKick === kick) return;
+  const first = window._introKick === undefined; window._introKick = kick;
+  if (!first && !kick) return;
+  if (!t.intro || t.intro === 'off') return;
+  const speed = { fast: .6, normal: 1, slow: 1.6 }[t.introSpeed] || 1;
+  document.documentElement.style.setProperty('--is', String(speed));
+  const b = document.body; b.dataset.intro = t.intro;
+  b.classList.remove('intro-run'); void b.offsetWidth; b.classList.add('intro-run');
+  clearTimeout(window._introT); window._introT = setTimeout(() => b.classList.remove('intro-run'), 2600 * speed);
 }

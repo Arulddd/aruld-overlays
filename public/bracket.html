@@ -71,6 +71,21 @@
   .m .tag.next { background: var(--neon-deep); }
   .m .mid { position: absolute; left: -2px; top: -18px; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--dim); }
 
+  /* Bracket style options (Look & feel > Bracket) */
+  body[data-brseeds="off"] .m .seed { display: none; }
+  body[data-brscores="off"] .m .sc { display: none; }
+  body[data-brlogos="off"] .m .lg { display: none; }
+  body[data-brlines="thin"] svg.lines path { stroke: rgba(var(--neon-rgb), .35); stroke-width: 1.5; }
+  body[data-brlines="thin"] svg.lines path.done { stroke: rgba(var(--neon-rgb), .7); filter: none; }
+  body[data-brlines="curved"] svg.lines path.done { filter: drop-shadow(0 0 3px rgba(var(--neon-rgb), calc(.8 * var(--gk)))); }
+  body[data-brlines="none"] svg.lines { display: none; }
+  body.compact .m { width: 205px; }
+  body.compact .m .row { height: 26px; }
+  body.compact .m .nm { font-size: 15px; }
+  body.compact .m .sc { width: 34px; font-size: 20px; }
+  body.compact .m .lg { width: 18px; height: 18px; }
+  body.compact .rlabel { font-size: 12px; letter-spacing: 2px; }
+
   .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
            font-size: 30px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--label); }
 </style>
@@ -88,7 +103,17 @@
 <script src="live.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const W = 250, GAPX = 62, BOX = 68, GAPY = 20, LAB = 34;   // match box size and spacing (before scaling)
+  let W = 250, GAPX = 62, BOX = 68, GAPY = 20, LAB = 34;   // match box size and spacing (before scaling)
+  function setSizes(compact) {   // compact: smaller boxes so big brackets fit larger on screen
+    document.body.classList.toggle('compact', compact);
+    [W, GAPX, BOX, GAPY, LAB] = compact ? [205, 40, 56, 10, 28] : [250, 62, 68, 20, 34];
+  }
+  // a connector line between two matches: square elbow (default) or a smooth curve
+  function link(x1, y1, x2, y2, mx, cls) {
+    const curved = (window.THEME || {}).brLines === 'curved';
+    const d = curved ? `M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}` : `M${x1} ${y1} H${mx} V${y2} H${x2}`;
+    return `<path class="${cls || ''}" d="${d}"/>`;
+  }
 
   function matchHTML(m, x, y) {
     const row = (p) => `<div class="row ${p.win ? 'win' : ''} ${p.lose ? 'lose' : ''} ${p.tbd ? 'tbd' : ''}">
@@ -106,7 +131,7 @@
     const pos = {}; let maxY = y0, html = '';
     rounds.forEach((r, ri) => {
       const x = x0 + ri * (W + GAPX);
-      html += `<div class="rlabel" style="left:${x}px;top:${y0}px">${esc(r.label)}</div>`;
+      html += `<div class="rlabel" style="left:${x}px;top:${y0}px;width:${W}px">${esc(r.label)}</div>`;
       let nextFree = y0 + LAB;
       r.matches.forEach(m => {
         const fy = (m.from || []).map(id => pos[id]).filter(Boolean).map(p => p.y);
@@ -125,7 +150,7 @@
       const a = pos[id], b = pos[m.id]; if (!a || !b) return;
       const x1 = a.x + W, y1 = a.y + BOX / 2, x2 = b.x, y2 = b.y + BOX / 2, mx = x1 + GAPX / 2;
       const src = rounds.flatMap(rr => rr.matches).find(mm => mm.id === id);
-      d += `<path class="${src && src.state === 'complete' ? 'done' : ''}" d="M${x1} ${y1} H${mx} V${y2} H${x2}"/>`;
+      d += link(x1, y1, x2, y2, mx, src && src.state === 'complete' ? 'done' : '');
     })));
     return d;
   }
@@ -133,11 +158,8 @@
   connectLive(s => {
     const ck = (s.casterLogo || '') + '|' + (s.caster || '');
     if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, 70); window._ck = ck; }
-    if (window._bg !== (s.matchupBg || '')) {
-      window._bg = s.matchupBg || '';
-      document.body.style.background = window._bg ? `url("brand/${encodeURIComponent(window._bg)}") center / cover no-repeat, #020409` : '';
-      document.body.classList.toggle('custom-bg', !!window._bg);
-    }
+    setBackdrop(s);
+    setSizes((window.THEME || {}).brCompact === true);
     const b = s.bracket;
     if (!b) {
       $('tname').textContent = s.event || ''; $('tsub').textContent = '';
@@ -181,9 +203,9 @@
       const wf = b.winners[b.winners.length - 1].matches[0], lf = b.losers[b.losers.length - 1].matches[0];
       b.finals.forEach((r, i) => {
         const x = fx + i * (W + GAPX), y = fyMid - BOX / 2;
-        html += `<div class="rlabel" style="left:${x}px;top:${y - LAB}px">${esc(r.label)}</div>` + matchHTML(r.matches[0], x, y);
+        html += `<div class="rlabel" style="left:${x}px;top:${y - LAB}px;width:${W}px">${esc(r.label)}</div>` + matchHTML(r.matches[0], x, y);
         const join = (p, done) => { if (!p) return; const x1 = p.x + W, y1 = p.y + BOX / 2, mx = x - GAPX / 2;
-          svg += `<path class="${done ? 'done' : ''}" d="M${x1} ${y1} H${mx} V${y + BOX / 2} H${x}"/>`; };
+          svg += link(x1, y1, x, y + BOX / 2, mx, done ? 'done' : ''); };
         if (i === 0) { join(wf && w.pos[wf.id], wf && wf.state === 'complete'); join(lf && l.pos[lf.id], lf && lf.state === 'complete'); }
         else { const prev = { x: fx + (i - 1) * (W + GAPX), y }; svg += `<path d="M${prev.x + W} ${y + BOX / 2} H${x}"/>`; }
         width = Math.max(width, x + W);
@@ -191,7 +213,7 @@
     } else if (b.third) {
       const fin = w.pos[b.winners[b.winners.length - 1].matches[0].id];
       const x = fin.x, y = fin.y + BOX + 70;
-      html += `<div class="rlabel" style="left:${x}px;top:${y - LAB}px">3rd place</div>` + matchHTML(b.third, x, y);
+      html += `<div class="rlabel" style="left:${x}px;top:${y - LAB}px;width:${W}px">3rd place</div>` + matchHTML(b.third, x, y);
       height = Math.max(height, y + BOX);
     }
     draw(html, svg, width, height);

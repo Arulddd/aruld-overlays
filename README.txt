@@ -33,6 +33,15 @@ ADD TO OBS (one time)
     URL:    http://localhost:7777/matchup.html
     Width 1920, Height 1080
 
+  Starting soon / BRB / Ending screen (one scene, switch it from the panel):
+    Sources -> + -> Browser
+    URL:    http://localhost:7777/screen.html
+    Width 1920, Height 1080
+
+  Intro animation: on the matchup (and screen) source, tick
+    "Refresh browser when scene becomes active" so the intro plays every time
+    you switch to that scene. "Play intro now" in the panel replays it any time.
+
   Control panel inside OBS (optional, handy):
     Docks -> Custom Browser Docks...
     Name: Caster Control   URL: http://localhost:7777/control.html
@@ -81,6 +90,24 @@ TOURNAMENT BRACKET (Challonge)
   - Free Challonge accounts get a limited number of API requests a month (about 500).
     Each Load/Refresh uses one; auto-refresh every 5 minutes uses about 12 an hour.
     The panel shows how many you've used this month.
+
+STREAM SCREENS (Casting tab -> Stream screens)
+  - Pick Starting soon, Be right back or Thanks for watching.
+  - Optional heading and message. Press 2/5/10/15 min (or type minutes + Start) for a
+    countdown; "+1 min" adds time; when it ends it shows "Starting now" / "Back any
+    second" (or your own text).
+  - It shows the teams: up next, the score so far, or the final result.
+
+MORE LOOK & FEEL (Customisation tab)
+  - Played maps: standard, winner's team colour, a "WIN" stamp, or faded out.
+  - When the series is won: a WINNERS badge and the other team fades.
+  - Intro animation: slide, fade or zoom, at fast / normal / slow, or off.
+  - Background effects: embers, sparks, snow, smoke or dust, with an amount slider,
+    plus darken and blur sliders for an uploaded background image.
+  - Scorebug: what shows next to the map number, marker style, see-through
+    background, and team colours on or off.
+  - Bracket: show or hide seeds, scores and logos, line style, and a compact layout.
+  All of it is saved with your caster profile, like the colours and fonts.
 
 UPDATES
   When a new version is released, the control panel shows "UPDATE AVAILABLE" at the top.

@@ -1,6 +1,6 @@
 {
-  "version": "1.7.5",
-  "notes": "The control panel's browser tab now shows the Aruld A instead of the plain globe.",
+  "version": "1.8.0",
+  "notes": "Big customisation update: played-map looks, series winner highlight, intro animations, background effects (embers, snow, smoke...), scorebug and bracket style options, and a new Starting soon / BRB / Ending screen with a countdown.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -40,14 +40,15 @@
     "public/matchup.html",
     "public/scorebug-classic.html",
     "public/scorebug.html",
+    "public/screen.html",
     "server.js"
   ],
   "hashes": {
-    "README.txt": "6d47cb667e72ae7ffedd148f29c5a386e653222286ca691f7110b8f1da16a398",
+    "README.txt": "06dd9ff0c708514c07ca08e7b196348ff8079c7e22f332b954a9026fae197bb2",
     "public/aruld-brand.css": "5bae43846cd1ee6c1f707f47f6ae5c52e68b90f2397b582293be76befa43999a",
-    "public/bracket.html": "297a84c664e90b616e83eca155798d9cc854a098cdca247d00b2a9ca89066552",
+    "public/bracket.html": "307392f2d974267a470fce465096453b35295e1a3a61986043feb6e8a8951888",
     "public/common.css": "ebea29738f38d9508f7e745fa51a7a40179c799e1b5311bdf18fe90280c93c7c",
-    "public/control.html": "7a91a89eff10e46bc36b21f83f17d817dea26ee911b78396993a1278a161d6a1",
+    "public/control.html": "ce9b1d4c793e4f5c8738dae386548edf017b87dea4a75f6c354b449c42fd0a63",
     "public/fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "public/fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
     "public/fonts/barlow-condensed-latin-700-normal.woff2": "3787a5a419171630e6890cfa47c4da067474d005cd0ff8dc11ec090fdc3ee2b8",
@@ -69,7 +70,7 @@
     "public/fonts/saira-condensed-latin-700-normal.woff2": "eb1cf59a1f785a890ac30d69bb59fffef3989fef4e7a2ae2367c85e861077fda",
     "public/fonts/teko-latin-500-normal.woff2": "52cf860d9a15016bfebdc24098debac767d33483676e760cc297b069b0b5808c",
     "public/fonts/teko-latin-600-normal.woff2": "29746d8e76bc6e2861e495aef21fe4fde482156e8adc97055b3790cebff9a88e",
-    "public/live.js": "99b9cbe660dc11483ee9f0e04ff1cb309a2c4f67bbb1a18cc56aa7f8ec69b755",
+    "public/live.js": "aa8b0c5fa943fec6e9ff521c793245075878536d196943959b7ee220fd139cf2",
     "public/maps/Coal.png": "8b3f890bdcaa600fc158796f57b968b0c0b6921348f917462bc6f965fbf31f99",
     "public/maps/Lithium.png": "f166c7ba59f3de64bd6f42b76d6bd0f5ae2257397ce7c15d0062b3a47b66a668",
     "public/maps/Lotus.png": "ccbaed42f8f9f3ae87508e8118bdbaaab970be23b0687351380d2a9b26ecb16d",
@@ -78,9 +79,10 @@
     "public/maps/Rooftops.png": "2f1f32998ad495fde7a9537e9f3330f375245dfb572cbac710fbb4221cd93463",
     "public/maps/Sentry.png": "a7cf07ef1765399a8f1e31217fb676a316e0714d7a12202b0e40d4823f572228",
     "public/maps/Silkworm.png": "fac642993a5dbc0c4eea702be50c9bbd18d62e803cabfde05e213bdb104d8d48",
-    "public/matchup.html": "3e62ebc1fde912ac62457436bf6d9067388d710215d717a9c92baa22d7e01770",
+    "public/matchup.html": "ffa9d6f884b21dc7bb558703525c970bda8bbe2884f0ab7e6e8db42db1c94dcd",
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
-    "public/scorebug.html": "9fd6a72b1a2a4d68ce91d8b9cb53650565b79737689b3e09c1a5d416ebab90c6",
-    "server.js": "655ea060a3b2c015c747f67aca997356d4df8a99ccfbd4c8b6944cd85590ded4"
+    "public/scorebug.html": "e183144bb0032bebe00c7bee7d5efb2422bde93ce673e0872cd8bb12ee5473a2",
+    "public/screen.html": "34545077b32052f4394ac9b8efc671c076215b9adddb68bbd1a6a5938de07c3a",
+    "server.js": "0e66a0d0d5c278bd41813ad36f711f0f780750189ee8d6fdd01fef4bc945d1a4"
   }
 }
