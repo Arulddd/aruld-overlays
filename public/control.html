@@ -61,6 +61,13 @@
   @media (min-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .wide { grid-column: 1 / -1; } }
   section { background: var(--panel); border: 1px solid rgba(30,155,255,.3); padding: 12px; }
   section h2 { font-size: 13px; letter-spacing: 4px; text-transform: uppercase; color: var(--neon-bright); margin-bottom: 10px; }
+  .grid > section > h2 { position: relative; padding-right: 40px; cursor: pointer; user-select: none; }
+  .grid > section > h2::after { content: '\2013'; position: absolute; right: 0; top: -4px; width: 28px; height: 22px; line-height: 20px; text-align: center; font-size: 18px; letter-spacing: 0; color: #dff0ff; border: 1px solid var(--neon-deep); background: #0d1a2e; }
+  .grid > section > h2:hover::after { border-color: var(--neon); background: #12305a; }
+  .grid > section.collapsed { align-self: start; }
+  .grid > section.collapsed > h2 { margin-bottom: 0; }
+  .grid > section.collapsed > h2::after { content: '+'; }
+  .grid > section.collapsed > :not(h2) { display: none !important; }
   label { display: block; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #7fb6e6; margin: 8px 0 3px; }
   input, select { width: 100%; background: #070b12; color: #fff; border: 1px solid #1b2b44; padding: 7px 8px; font: 600 15px 'Rajdhani', sans-serif; }
   input:focus, select:focus { outline: none; border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon); }
@@ -671,6 +678,23 @@
     S.maps.forEach(m => { if (m.image === undefined) m.image = ''; const nm = mapNameFrom(m.image); if (m.map !== nm) { m.map = nm; fixed = true; } });
     render(); watch(); checkOverlays(); loadUpdate(false); chInfo();
     if (fixed) send(true);
+  })();
+  // Minimise / expand each panel section (remembered in this browser)
+  (function () {
+    const KEY = 'aruldPanelCollapsed';
+    const grid = document.querySelector('.grid');
+    const sections = [...grid.children].filter(el => el.tagName === 'SECTION');
+    const keyOf = sec => sec.id || ((sec.querySelector('h2') || {}).firstChild || {}).textContent.trim().toLowerCase();
+    let shut = [];
+    try { shut = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+    sections.forEach(sec => sec.classList.toggle('collapsed', shut.includes(keyOf(sec))));
+    grid.addEventListener('click', e => {
+      const h = e.target.closest('h2');
+      if (!h || h.parentElement.parentElement !== grid || e.target.closest('a,button,input,select,label')) return;
+      const sec = h.parentElement, k = keyOf(sec), on = sec.classList.toggle('collapsed');
+      shut = shut.filter(x => x !== k); if (on) shut.push(k);
+      try { localStorage.setItem(KEY, JSON.stringify(shut)); } catch (e) {}
+    });
   })();
 </script>
 </body>

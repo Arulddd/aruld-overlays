@@ -1,6 +1,6 @@
 {
-  "version": "1.7.0",
-  "notes": "New Tournament bracket screen (bracket.html): paste a Challonge link and it builds the bracket in your theme. Needs your own Challonge API key.",
+  "version": "1.7.1",
+  "notes": "Each control panel section now has a minimise button (top right of the section). Your choice is remembered.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
