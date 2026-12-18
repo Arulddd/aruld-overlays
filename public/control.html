@@ -195,10 +195,29 @@
         <div class="hint">Changes show live on stream. Everything here is saved when you save your caster profile.</div>
       </div>
       <div>
-        <label>Live preview <span class="ptabs"><a id="pvM" class="on" onclick="setPreview('matchup')">Matchup</a> · <a id="pvS" onclick="setPreview('scorebug')">Scorebug</a></span></label>
+        <label>Live preview <span class="ptabs"><a id="pvM" class="on" onclick="setPreview('matchup')">Matchup</a> · <a id="pvS" onclick="setPreview('scorebug')">Scorebug</a> · <a id="pvB" onclick="setPreview('bracket')">Bracket</a></span></label>
         <div class="pvbox" id="pvbox"><iframe id="pvframe" src="matchup.html?preview=1" title="Preview" scrolling="no"></iframe></div>
       </div>
     </div>
+  </section>
+
+  <section class="wide">
+    <h2>Tournament bracket <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(OBS screen: http://localhost:7777/bracket.html)</span></h2>
+    <div class="row" style="align-items:end">
+      <div style="flex:1.2"><label>Challonge API key <span id="chKeyState" class="hint" style="margin:0;text-transform:none;letter-spacing:1px"></span></label>
+        <input id="chKey" type="password" placeholder="Paste your key from challonge.com/settings/developer" autocomplete="off"></div>
+      <button style="flex:none" onclick="saveChKey()">Save key</button>
+    </div>
+    <div class="row" style="align-items:end;margin-top:4px">
+      <div style="flex:2"><label>Challonge bracket link</label><input id="chLink" placeholder="https://challonge.com/your-bracket"></div>
+      <div style="flex:none;width:200px"><label>Auto-refresh</label>
+        <select id="chAuto"><option value="0">Off (press Refresh)</option><option value="2">Every 2 minutes</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option></select></div>
+      <div style="flex:none;width:200px"><label>Bracket view</label>
+        <select id="chView"><option value="full">Full bracket</option><option value="winners">Winners only (big)</option><option value="losers">Losers only (big)</option></select></div>
+      <button class="primary" style="flex:none" onclick="loadBracket()">Load / Refresh</button>
+    </div>
+    <div id="chStatus" class="hint"></div>
+    <div class="hint">Your API key stays on this PC only - it's never shown on stream. Free Challonge accounts get around 500 requests a month: each Load/Refresh uses 1, and auto-refresh every 5 minutes uses about 12 an hour.</div>
   </section>
 
   <section id="teamA"></section>
@@ -352,7 +371,7 @@
   function resetTheme() { S.theme = Object.assign({}, THEME_DEFAULT); S.matchupBg = ''; $('matchupBg').value = ''; renderTheme(); send(true); }
   function setPreview(which) {
     $('pvframe').src = which + '.html?preview=1';
-    $('pvM').classList.toggle('on', which === 'matchup'); $('pvS').classList.toggle('on', which === 'scorebug');
+    $('pvM').classList.toggle('on', which === 'matchup'); $('pvS').classList.toggle('on', which === 'scorebug'); $('pvB').classList.toggle('on', which === 'bracket');
   }
   function fitPreview() { const w = $('pvbox').clientWidth; if (w) $('pvframe').style.transform = `scale(${w / 1920})`; }
   window.addEventListener('resize', fitPreview);
@@ -383,6 +402,9 @@
     if (el.id === 'keyIn') return;
     if (el.id === 'event' || el.id === 'subtitle') { S[el.id] = el.value; return send(); }
     if (el.id === 'bestOf') return setBestOf(Number(el.value));
+    if (el.id === 'chKey' || el.id === 'chLink') return;
+    if (el.id === 'chAuto') { fetch('/api/challonge/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auto: Number(el.value) }) }); return; }
+    if (el.id === 'chView') { fetch('/api/challonge/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ view: el.value }) }); return; }
     if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
     if (el.id === 'thAccent') { theme().accent = el.value; renderTheme(); return send(); }
     if (el.id === 'thAlpha') { theme().alpha = el.value; return send(); }
@@ -448,6 +470,29 @@
 
   // Map name comes from the picture's file name ("Reactor U92.png" -> "Reactor U92")
   function mapNameFrom(file) { return file ? String(file).replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/-\d+$/, '').trim() : ''; }
+
+  // ---- Tournament bracket (Challonge) ----
+  async function chInfo() {
+    const c = await (await fetch('/api/challonge')).json();
+    $('chKeyState').textContent = c.hasKey ? '(saved ✓)' : '(not set)';
+    if (c.link && !$('chLink').value) $('chLink').value = c.link;
+    $('chAuto').value = String(c.auto || 0); $('chView').value = c.view || 'full';
+    const b = S && S.bracket;
+    $('chStatus').innerHTML = (b ? `Showing <b>${esc(b.name)}</b> (${b.type === 'double' ? 'double' : b.type === 'single' ? 'single' : 'unsupported'} elimination, ${b.participants} teams) - updated ${new Date(b.updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. ` : 'No bracket loaded yet. ')
+      + `Challonge requests used this month: <b>${c.used}</b>.`;
+  }
+  async function saveChKey() {
+    const key = $('chKey').value.trim(); if (!key) return alert('Paste your Challonge API key first.');
+    await fetch('/api/challonge/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+    $('chKey').value = ''; chInfo();
+  }
+  async function loadBracket() {
+    const link = $('chLink').value.trim(); if (!link) return alert('Paste the Challonge bracket link first.');
+    $('chStatus').textContent = 'Loading from Challonge…';
+    const r = await (await fetch('/api/challonge/load', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link, auto: Number($('chAuto').value) }) })).json();
+    if (r.error) { $('chStatus').innerHTML = `<span style="color:#ff8fa3">${esc(r.error)}</span>`; return; }
+    S = await (await fetch('/api/state')).json(); chInfo();
+  }
 
   // ---- Series length (Bo1 / Bo3 / Bo5 / Bo7) ----
   const MODE_CYCLE = ['Hardpoint', 'Search & Destroy', 'Hijack'];
@@ -520,7 +565,7 @@
   async function checkOverlays() {
     try {
       const r = await (await fetch('/api/clients')).json();
-      const names = { scorebug: 'Scorebug', 'scorebug-classic': 'Classic scorebug', matchup: 'Matchup' };
+      const names = { scorebug: 'Scorebug', 'scorebug-classic': 'Classic scorebug', matchup: 'Matchup', bracket: 'Bracket' };
       if (!r.overlays.length) {
         $('overlayStatus').innerHTML = '<span class="dim">No overlays connected. Add them in OBS as Browser sources (see README), or check OBS is open.</span>';
         return;
@@ -624,7 +669,7 @@
     // map names always come from the picture now - bring older setups (typed names) in line
     let fixed = false;
     S.maps.forEach(m => { if (m.image === undefined) m.image = ''; const nm = mapNameFrom(m.image); if (m.map !== nm) { m.map = nm; fixed = true; } });
-    render(); watch(); checkOverlays(); loadUpdate(false);
+    render(); watch(); checkOverlays(); loadUpdate(false); chInfo();
     if (fixed) send(true);
   })();
 </script>

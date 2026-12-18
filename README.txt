@@ -68,6 +68,21 @@ DURING A MATCH
 
 Your setup is saved automatically in state.json, so it survives restarts.
 
+TOURNAMENT BRACKET (Challonge)
+  OBS: add a Browser source (1920 x 1080) with  http://localhost:7777/bracket.html
+  One-time: get your Challonge API key from https://challonge.com/settings/developer
+            (log in, generate a v1 key) and paste it under "Tournament bracket" -> Save key.
+            The key is kept on this PC only (challonge.json) and never shown on stream.
+  Each event: paste the bracket link (e.g. https://challonge.com/abc123) and press Load / Refresh.
+  - Single and double elimination are supported (round robin / Swiss aren't yet).
+  - Team logos appear automatically when a team logo you've uploaded has the same name
+    as the team on Challonge (e.g. "Syntax Gangz.png").
+  - Big double-elimination brackets: use "Bracket view" to show just the winners or losers
+    half, much larger.
+  - Free Challonge accounts get a limited number of API requests a month (about 500).
+    Each Load/Refresh uses one; auto-refresh every 5 minutes uses about 12 an hour.
+    The panel shows how many you've used this month.
+
 UPDATES
   When a new version is released, the control panel shows "UPDATE AVAILABLE" at the top.
   Press "Update now" - it downloads the new version and restarts by itself (OBS reloads

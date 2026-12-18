@@ -1,9 +1,10 @@
 {
-  "version": "1.6.1",
-  "notes": "Simpler Series maps: the map name now comes from the picture you pick (no separate name box). Uploading a new map picture asks which map it is.",
+  "version": "1.7.0",
+  "notes": "New Tournament bracket screen (bracket.html): paste a Challonge link and it builds the bracket in your theme. Needs your own Challonge API key.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
+    "public/bracket.html",
     "public/common.css",
     "public/control.html",
     "public/fonts/anton-latin-400-normal.woff2",

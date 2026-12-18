@@ -89,7 +89,7 @@ loadLicence();
 const licensed = () => licence.ok === true;
 
 const clients = new Set();
-const CURRENT_VERSION = 11; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 12; // must match OVERLAY_VERSION in public/live.js
 const meta = new Map();
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
@@ -195,6 +195,145 @@ async function applyUpdate(force = false) {
   return { changed, version: remote.version };
 }
 
+// ---------------------------------------------------------------------------
+// Tournament bracket from Challonge. The caster's own Challonge API key is kept in
+// challonge.json on this PC only - it is never put in state.json or sent to the overlays.
+// Free Challonge accounts get a limited number of API requests a month, so the bracket
+// only reloads when asked (or on an optional slow timer), and requests are counted.
+// ---------------------------------------------------------------------------
+const CHALLONGE_FILE = path.join(__dirname, 'challonge.json');
+const CHALLONGE_API = process.env.CHALLONGE_BASE || 'https://api.challonge.com/v1';   // override only for testing
+const readCh = () => { try { return JSON.parse(fs.readFileSync(CHALLONGE_FILE, 'utf8')); } catch { return {}; } };
+const writeCh = o => fs.writeFileSync(CHALLONGE_FILE, JSON.stringify(o, null, 2));
+const monthKey = () => new Date().toISOString().slice(0, 7);
+
+// "https://challonge.com/abc123", "https://challonge.com/en/abc123", "https://myorg.challonge.com/abc123" -> API id
+function challongeSlug(link) {
+  let u;
+  link = String(link || '').trim();
+  if (!/^https?:\/\//i.test(link) && /^([\w-]+\.)*challonge\.com(\/|$)/i.test(link)) link = 'https://' + link;   // pasted without https://
+  try { u = new URL(/^https?:\/\//i.test(link) ? link : 'https://challonge.com/' + link.replace(/^\/+/, '')); }
+  catch { return null; }
+  if (!/(^|\.)challonge\.com$/i.test(u.hostname)) return null;
+  const parts = u.pathname.split('/').filter(Boolean)
+    .filter((p, i) => !(i === 0 && /^[a-z]{2}(-[a-z]{2})?$/i.test(p)))                 // language prefix
+    .filter(p => !['tournaments', 'module', 'standings', 'stations', 'log', 'participants'].includes(p.toLowerCase()));
+  const slug = parts[0]; if (!slug || !/^[\w-]+$/.test(slug)) return null;
+  const sub = u.hostname.toLowerCase().replace(/\.?challonge\.com$/, '').replace(/^www$/, '');
+  return sub ? `${sub}-${slug}` : slug;
+}
+
+// Turn Challonge's tournament JSON into rounds of matches in bracket order
+function normaliseBracket(raw, link) {
+  const t = raw.tournament || raw;
+  const parts = (t.participants || []).map(x => x.participant || x);
+  const pById = {};
+  for (const p of parts) {
+    const info = { name: p.display_name || p.name || p.username || 'TBD', seed: p.seed || null };
+    pById[p.id] = info;
+    for (const g of (p.group_player_ids || [])) pById[g] = info;                         // two-stage events
+  }
+  const matches = (t.matches || []).map(x => x.match || x).filter(m => !m.group_id);       // final stage only
+  const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+  const score = (m) => {
+    const csv = String(m.scores_csv || '').trim(); if (!csv) return [null, null];
+    const sets = csv.split(',').map(x => x.match(/^\s*(-?\d+)\s*-\s*(-?\d+)\s*$/)).filter(Boolean);
+    if (sets.length === 1) return [Number(sets[0][1]), Number(sets[0][2])];
+    let a = 0, b = 0; for (const x of sets) { if (+x[1] > +x[2]) a++; else if (+x[2] > +x[1]) b++; }
+    return [a, b];
+  };
+  const norm = x => String(x || '').toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]/g, '');
+  let logoFiles = []; try { logoFiles = fs.readdirSync(LOGO_DIR).filter(f => IMG.test(f)); } catch {}
+  const logoFor = name => logoFiles.find(f => norm(f) === norm(name)) || '';
+  const side = (m, pid, prereq, isLoser, sc) => {
+    const p = pid ? pById[pid] : null;
+    let placeholder = '';
+    if (!p && prereq && byId[prereq]) placeholder = (isLoser ? 'Loser of ' : 'Winner of ') + (byId[prereq].identifier || '');
+    return { name: p ? p.name : (placeholder || 'TBD'), tbd: !p, seed: p ? p.seed : null, score: sc, logo: p ? logoFor(p.name) : '',
+             win: !!(m.winner_id && pid && m.winner_id === pid), lose: !!(m.loser_id && pid && m.loser_id === pid) };
+  };
+  const out = m => {
+    const [s1, s2] = score(m);
+    const from = [[m.player1_prereq_match_id, m.player1_is_prereq_match_loser], [m.player2_prereq_match_id, m.player2_is_prereq_match_loser]]
+      .filter(([id, lose]) => id && !lose && byId[id] && Math.sign(byId[id].round) === Math.sign(m.round)).map(([id]) => id);
+    return { id: m.id, label: m.identifier || '', state: m.state || 'pending', from,
+      live: m.state === 'open' && !!m.player1_id && !!m.player2_id && !!m.underway_at,
+      open: m.state === 'open' && !!m.player1_id && !!m.player2_id,
+      p1: side(m, m.player1_id, m.player1_prereq_match_id, m.player1_is_prereq_match_loser, s1),
+      p2: side(m, m.player2_id, m.player2_prereq_match_id, m.player2_is_prereq_match_loser, s2) };
+  };
+  // order matches top-to-bottom by walking back from the last match through its feeder matches
+  const ordered = (list) => {
+    if (!list.length) return [];
+    const ids = new Set(list.map(m => m.id)), rounds = [...new Set(list.map(m => m.round))].sort((a, b) => Math.abs(a) - Math.abs(b));
+    const seen = new Set(), order = [];
+    const walk = (m) => {
+      if (!m || seen.has(m.id) || !ids.has(m.id)) return; seen.add(m.id);
+      for (const [pre, lose] of [[m.player1_prereq_match_id, m.player1_is_prereq_match_loser], [m.player2_prereq_match_id, m.player2_is_prereq_match_loser]])
+        if (pre && !lose) walk(byId[pre]);
+      order.push(m);
+    };
+    const last = rounds[rounds.length - 1];
+    list.filter(m => m.round === last).sort((a, b) => (a.suggested_play_order || a.id) - (b.suggested_play_order || b.id)).forEach(walk);
+    list.sort((a, b) => (a.suggested_play_order || a.id) - (b.suggested_play_order || b.id)).forEach(walk);   // anything not reached
+    const pos = new Map(order.map((m, i) => [m.id, i]));
+    return rounds.map(r => list.filter(m => m.round === r).sort((a, b) => pos.get(a.id) - pos.get(b.id)));
+  };
+  const type = /double/i.test(t.tournament_type) ? 'double' : /single/i.test(t.tournament_type) ? 'single' : 'other';
+  const third = matches.find(m => m.round === 0) || null;
+  let wRounds = ordered(matches.filter(m => m.round > 0));
+  const lRounds = ordered(matches.filter(m => m.round < 0));
+  // double elimination: grand final (and any reset) are the last winners rounds that take the losers champion
+  let finals = [];
+  if (type === 'double' && wRounds.length > 1) {
+    while (wRounds.length && wRounds[wRounds.length - 1].length === 1 && wRounds[wRounds.length - 1][0] &&
+           [wRounds[wRounds.length - 1][0].player1_prereq_match_id, wRounds[wRounds.length - 1][0].player2_prereq_match_id]
+             .some(id => byId[id] && byId[id].round < 0 || (byId[id] && finals.length && byId[id].id === finals[0][0].id))) {
+      finals.unshift(wRounds.pop());
+      if (finals.length >= 2) break;
+    }
+  }
+  const nameW = (i, n) => n - i === 1 ? (type === 'double' ? 'Winners Final' : 'Final') : n - i === 2 ? (type === 'double' ? 'Winners Semis' : 'Semi-finals') : n - i === 3 ? (type === 'double' ? 'Winners Quarters' : 'Quarter-finals') : `${type === 'double' ? 'Winners ' : ''}Round ${i + 1}`;
+  const nameL = (i, n) => n - i === 1 ? 'Losers Final' : n - i === 2 ? 'Losers Semis' : `Losers Round ${i + 1}`;
+  return {
+    name: t.name || 'Tournament', game: t.game_name || '', type, state: t.state || '', link: link || '',
+    participants: parts.length, updated: new Date().toISOString(),
+    winners: wRounds.map((r, i) => ({ label: nameW(i, wRounds.length), matches: r.map(out) })),
+    losers: lRounds.map((r, i) => ({ label: nameL(i, lRounds.length), matches: r.map(out) })),
+    finals: finals.map((r, i) => ({ label: i === 0 ? 'Grand Final' : 'Grand Final Reset', matches: r.map(m => { const o = out(m);
+      o.from = [m.player1_prereq_match_id, m.player2_prereq_match_id].filter(id => byId[id] && byId[id].round > 0); return o; }) })),
+    third: third ? out(third) : null
+  };
+}
+
+async function loadBracket(link) {
+  const ch = readCh();
+  if (!ch.key) throw new Error('Add your Challonge API key first (Tournament bracket section).');
+  const slug = challongeSlug(link);
+  if (!slug) throw new Error('That doesn\'t look like a Challonge bracket link (e.g. https://challonge.com/abc123).');
+  if (ch.month !== monthKey()) { ch.month = monthKey(); ch.used = 0; }
+  ch.used = (ch.used || 0) + 1; writeCh(ch);
+  const url = `${CHALLONGE_API}/tournaments/${encodeURIComponent(slug)}.json?api_key=${encodeURIComponent(ch.key)}&include_participants=1&include_matches=1`;
+  let r;
+  try { r = await fetch(url, { headers: { 'Accept': 'application/json', 'User-Agent': 'Aruld-Caster-Control-Panel' } }); }
+  catch (e) { throw new Error('Could not reach Challonge (' + (e.cause && e.cause.code || e.message) + '). Check your internet connection.'); }
+  if (r.status === 401) throw new Error('Challonge rejected the API key. Check it was copied exactly (challonge.com/settings/developer).');
+  if (r.status === 404) throw new Error('Challonge couldn\'t find that bracket. Check the link, and that your key\'s account can see it.');
+  if (r.status === 429) throw new Error('Challonge says the monthly request limit has been reached.');
+  if (!r.ok) throw new Error('Challonge returned an error (HTTP ' + r.status + ').');
+  const bracket = normaliseBracket(await r.json(), link);
+  state.bracket = bracket; state.bracketLink = link;
+  broadcast();
+  return bracket;
+}
+let bracketTimer = null;
+function scheduleBracket() {
+  clearInterval(bracketTimer); bracketTimer = null;
+  const mins = Number(state.bracketAuto) || 0;
+  if (mins > 0 && state.bracketLink && readCh().key)
+    bracketTimer = setInterval(() => loadBracket(state.bracketLink).catch(e => console.log('  Bracket refresh: ' + e.message)), mins * 60 * 1000);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
@@ -219,7 +358,10 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/state' && req.method === 'GET') return json(res, 200, state);
 
     if (url.pathname === '/api/state' && req.method === 'POST') {
-      state = JSON.parse(await readBody(req));
+      const incoming = JSON.parse(await readBody(req));
+      // the bracket is owned by the server (loaded from Challonge) - the panel's copy may be out of date
+      for (const k of ['bracket', 'bracketLink', 'bracketAuto', 'bracketView']) { if (k in state) incoming[k] = state[k]; else delete incoming[k]; }
+      state = incoming;
       broadcast();
       return json(res, 200, { ok: true });
     }
@@ -251,8 +393,30 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/api/challonge' && req.method === 'GET') {
+      const ch = readCh(); const used = ch.month === monthKey() ? (ch.used || 0) : 0;
+      return json(res, 200, { hasKey: !!ch.key, used, link: state.bracketLink || '', auto: Number(state.bracketAuto) || 0, view: state.bracketView || 'full' });
+    }
+    if (url.pathname === '/api/challonge/key' && req.method === 'POST') {
+      const { key } = JSON.parse(await readBody(req, 4096));
+      const ch = readCh(); ch.key = String(key || '').trim(); writeCh(ch); scheduleBracket();
+      return json(res, 200, { ok: true, hasKey: !!ch.key });
+    }
+    if (url.pathname === '/api/challonge/load' && req.method === 'POST') {
+      const { link, auto } = JSON.parse(await readBody(req, 4096));
+      if (auto !== undefined) state.bracketAuto = Number(auto) || 0;
+      try { const b = await loadBracket(String(link || state.bracketLink || '').trim()); scheduleBracket(); return json(res, 200, { ok: true, name: b.name, type: b.type, updated: b.updated }); }
+      catch (e) { return json(res, 400, { error: e.message }); }
+    }
+    if (url.pathname === '/api/challonge/auto' && req.method === 'POST') {
+      const { auto, view } = JSON.parse(await readBody(req, 1024));
+      if (auto !== undefined) state.bracketAuto = Number(auto) || 0;
+      if (view !== undefined) state.bracketView = ['full', 'winners', 'losers'].includes(view) ? view : 'full';
+      broadcast(); scheduleBracket(); return json(res, 200, { ok: true });
+    }
+
     if (url.pathname === '/api/reset' && req.method === 'POST') {
-      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug };
+      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug, bracket: state.bracket, bracketLink: state.bracketLink, bracketAuto: state.bracketAuto, bracketView: state.bracketView };
       const n = [1, 3, 5, 7].includes((state.maps || []).length) ? state.maps.length : 5;
       state = Object.assign(clone(DEFAULT_STATE), keep, { bestOf: n, maps: seriesMaps(n) });
       broadcast();
@@ -327,6 +491,7 @@ server.listen(PORT, '127.0.0.1', () => {
     if (u.available) console.log(`  >> Update available: v${u.latest} - open the control panel and press "Update now".`);
   });
   setInterval(checkForUpdate, 5 * 60 * 1000);
+  scheduleBracket();
   // Open the control panel now that the server is ready
   if (!process.argv.includes('--no-open')) {
     const { exec } = require('child_process');

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tournament Bracket</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  body {
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 42%, rgba(var(--deep-rgb), calc(.28 * var(--gk))), transparent 70%),
+      #020409;
+  }
+  /* Background pattern - chosen in the control panel (Look & feel) */
+  .pattern { position: absolute; inset: 0; pointer-events: none; }
+  body[data-pattern="grid"] .pattern {
+    background: linear-gradient(rgba(var(--neon-rgb), .06) 1px, transparent 1px) 0 0 / 60px 60px,
+                linear-gradient(90deg, rgba(var(--neon-rgb), .06) 1px, transparent 1px) 0 0 / 60px 60px; }
+  body[data-pattern="hex"] .pattern {
+    background: rgba(var(--neon-rgb), .16);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2738.11%27%20height%3D%2766%27%20viewBox%3D%270%200%2038.11%2066%27%3E%3Cpath%20d%3D%27M19.05%200.00%20L38.11%2011.00%20L38.11%2033.00%20L19.05%2044.00%20L-0.00%2033.00%20L0.00%2011.00Z%20M0.00%2033.00%20L19.05%2044.00%20L19.05%2066.00%20L0.00%2077.00%20L-19.05%2066.00%20L-19.05%2044.00Z%20M38.11%2033.00%20L57.16%2044.00%20L57.16%2066.00%20L38.11%2077.00%20L19.05%2066.00%20L19.05%2044.00Z%20M0.00%20-33.00%20L19.05%20-22.00%20L19.05%20-0.00%20L0.00%2011.00%20L-19.05%20-0.00%20L-19.05%20-22.00Z%20M38.11%20-33.00%20L57.16%20-22.00%20L57.16%20-0.00%20L38.11%2011.00%20L19.05%20-0.00%20L19.05%20-22.00Z%20M19.05%2066.00%20L38.11%2077.00%20L38.11%2099.00%20L19.05%20110.00%20L-0.00%2099.00%20L0.00%2077.00Z%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27/%3E%3C/svg%3E") 0 0 / 38.11px 66px repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2738.11%27%20height%3D%2766%27%20viewBox%3D%270%200%2038.11%2066%27%3E%3Cpath%20d%3D%27M19.05%200.00%20L38.11%2011.00%20L38.11%2033.00%20L19.05%2044.00%20L-0.00%2033.00%20L0.00%2011.00Z%20M0.00%2033.00%20L19.05%2044.00%20L19.05%2066.00%20L0.00%2077.00%20L-19.05%2066.00%20L-19.05%2044.00Z%20M38.11%2033.00%20L57.16%2044.00%20L57.16%2066.00%20L38.11%2077.00%20L19.05%2066.00%20L19.05%2044.00Z%20M0.00%20-33.00%20L19.05%20-22.00%20L19.05%20-0.00%20L0.00%2011.00%20L-19.05%20-0.00%20L-19.05%20-22.00Z%20M38.11%20-33.00%20L57.16%20-22.00%20L57.16%20-0.00%20L38.11%2011.00%20L19.05%20-0.00%20L19.05%20-22.00Z%20M19.05%2066.00%20L38.11%2077.00%20L38.11%2099.00%20L19.05%20110.00%20L-0.00%2099.00%20L0.00%2077.00Z%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27/%3E%3C/svg%3E") 0 0 / 38.11px 66px repeat; }
+  body[data-pattern="diagonal"] .pattern {
+    background: repeating-linear-gradient(45deg, rgba(var(--neon-rgb), .07) 0 2px, transparent 2px 26px); }
+  body[data-pattern="dots"] .pattern {
+    background: radial-gradient(rgba(var(--neon-rgb), .22) 1.6px, transparent 2.2px) 0 0 / 30px 30px; }
+  body[data-pattern="carbon"] .pattern { opacity: .55;
+    background:
+      linear-gradient(27deg, #151515 5px, transparent 5px) 0 5px,
+      linear-gradient(207deg, #151515 5px, transparent 5px) 10px 0,
+      linear-gradient(27deg, #222 5px, transparent 5px) 0 10px,
+      linear-gradient(207deg, #222 5px, transparent 5px) 10px 5px,
+      linear-gradient(90deg, #1b1b1b 10px, transparent 10px),
+      linear-gradient(#1d1d1d 25%, #1a1a1a 25%, #1a1a1a 50%, transparent 50%, transparent 75%, #242424 75%, #242424);
+    background-size: 20px 20px; }
+  body[data-pattern="plain"] .pattern, body.custom-bg .pattern, body.custom-bg .scan, body[data-scan="off"] .scan { display: none; }
+  .scan { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgba(var(--neon-rgb), .08) 50%, transparent 100%); height: 220px; animation: scan 7s linear infinite; pointer-events: none; }
+  @keyframes scan { from { transform: translateY(-240px); } to { transform: translateY(1100px); } }
+
+  header { position: absolute; top: 22px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+  header #casterMark { height: 70px; display: flex; align-items: center; }
+  header .caster-logo { filter: drop-shadow(0 0 14px rgba(var(--neon-rgb), calc(.5 * var(--gk)))); max-width: 420px; }
+  .tname { margin-top: 4px; width: 1500px; text-align: center; font-family: var(--font-head); font-weight: 600; font-size: 46px; line-height: 1; text-transform: uppercase; color: #fff; text-shadow: var(--glow); overflow: hidden; white-space: nowrap; }
+  .tsub { margin-top: 4px; font-weight: 700; font-size: 18px; letter-spacing: 6px; text-transform: uppercase; color: var(--label); }
+  body[data-header="off"] header { display: none; }
+
+  #stage { position: absolute; left: 40px; right: 40px; top: 190px; bottom: 30px; }
+  body[data-header="off"] #stage { top: 40px; }
+  #fit { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  svg.lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.lines path { fill: none; stroke: rgba(var(--neon-rgb), .55); stroke-width: 2; }
+  svg.lines path.done { stroke: var(--neon); filter: drop-shadow(0 0 3px rgba(var(--neon-rgb), calc(.8 * var(--gk)))); }
+
+  .sec-label { position: absolute; font-weight: 700; font-size: 15px; letter-spacing: 5px; text-transform: uppercase; color: var(--neon-bright); }
+  .rlabel { position: absolute; width: 250px; text-align: center; font-weight: 700; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; color: var(--label); white-space: nowrap; overflow: hidden; }
+
+  .m { position: absolute; width: 250px; background: linear-gradient(180deg, var(--tint-darker), #05080e);
+       border: 2px solid rgba(var(--neon-rgb), .4); box-shadow: 0 0 10px rgba(var(--neon-rgb), calc(.25 * var(--gk))); }
+  .m .row { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 8px; }
+  .m .row + .row { border-top: 1px solid rgba(var(--neon-rgb), .25); }
+  .m .seed { width: 18px; flex: none; font-size: 12px; color: var(--dim); text-align: right; }
+  .m .lg { width: 22px; height: 22px; flex: none; object-fit: contain; }
+  .m .nm { flex: 1; min-width: 0; font-weight: 700; font-size: 17px; letter-spacing: .5px; text-transform: uppercase; color: var(--label-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m .sc { width: 40px; height: 100%; flex: none; display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-weight: 600; font-size: 24px; color: var(--label); background: rgba(var(--neon-rgb), .08); }
+  .m .row.win .nm { color: #fff; }
+  .m .row.win .sc { background: var(--neon); color: #04060a; }
+  .m .row.lose { opacity: .55; }
+  .m .row.tbd .nm { font-style: italic; font-weight: 600; text-transform: none; color: var(--dim); font-size: 15px; }
+  .m.done { border-color: rgba(var(--neon-rgb), .7); }
+  .m.open { border-color: var(--neon-bright); }
+  .m.live { border-color: #fff; box-shadow: 0 0 18px rgba(var(--bright-rgb), calc(.6 * var(--gk))); }
+  .m .tag { position: absolute; right: -2px; top: -20px; padding: 1px 8px; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: #fff; background: #e0213f; }
+  .m .tag.next { background: var(--neon-deep); }
+  .m .mid { position: absolute; left: -2px; top: -18px; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--dim); }
+
+  .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+           font-size: 30px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--label); }
+</style>
+</head>
+<body data-pattern="grid" data-shape="clipped" data-scan="on" data-header="on">
+<div class="pattern"></div>
+<div class="scan"></div>
+<header>
+  <div id="casterMark"></div>
+  <div class="tname" id="tname"></div>
+  <div class="tsub" id="tsub"></div>
+</header>
+<div id="stage"><div id="fit"></div></div>
+
+<script src="live.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const W = 250, GAPX = 62, BOX = 68, GAPY = 20, LAB = 34;   // match box size and spacing (before scaling)
+
+  function matchHTML(m, x, y) {
+    const row = (p) => `<div class="row ${p.win ? 'win' : ''} ${p.lose ? 'lose' : ''} ${p.tbd ? 'tbd' : ''}">
+        <span class="seed">${p.seed && !p.tbd ? esc(p.seed) : ''}</span>
+        ${p.logo ? `<img class="lg" src="logos/${encodeURIComponent(p.logo)}" alt="">` : ''}
+        <span class="nm">${esc(p.name)}</span>
+        <span class="sc">${p.score === null || p.score === undefined ? '' : esc(p.score)}</span></div>`;
+    const cls = m.state === 'complete' ? 'done' : m.live ? 'live' : m.open ? 'open' : '';
+    const tag = m.live ? '<span class="tag">LIVE</span>' : m.open ? '<span class="tag next">UP NEXT</span>' : '';
+    return `<div class="m ${cls}" style="left:${x}px;top:${y}px" data-id="${m.id}">${m.label ? `<span class="mid">${esc(m.label)}</span>` : ''}${tag}${row(m.p1)}${row(m.p2)}</div>`;
+  }
+
+  // Lay out one section (winners or losers): each later match sits level with the matches that feed it
+  function layoutSection(rounds, x0, y0) {
+    const pos = {}; let maxY = y0, html = '';
+    rounds.forEach((r, ri) => {
+      const x = x0 + ri * (W + GAPX);
+      html += `<div class="rlabel" style="left:${x}px;top:${y0}px">${esc(r.label)}</div>`;
+      let nextFree = y0 + LAB;
+      r.matches.forEach(m => {
+        const fy = (m.from || []).map(id => pos[id]).filter(Boolean).map(p => p.y);
+        let y = fy.length ? fy.reduce((a, b) => a + b, 0) / fy.length : nextFree;
+        if (y < nextFree) y = nextFree;
+        pos[m.id] = { x, y }; nextFree = y + BOX + GAPY; maxY = Math.max(maxY, y + BOX);
+        html += matchHTML(m, x, y);
+      });
+    });
+    return { pos, html, width: rounds.length ? rounds.length * (W + GAPX) - GAPX : 0, bottom: maxY };
+  }
+
+  function lines(rounds, pos) {
+    let d = '';
+    rounds.forEach(r => r.matches.forEach(m => (m.from || []).forEach(id => {
+      const a = pos[id], b = pos[m.id]; if (!a || !b) return;
+      const x1 = a.x + W, y1 = a.y + BOX / 2, x2 = b.x, y2 = b.y + BOX / 2, mx = x1 + GAPX / 2;
+      const src = rounds.flatMap(rr => rr.matches).find(mm => mm.id === id);
+      d += `<path class="${src && src.state === 'complete' ? 'done' : ''}" d="M${x1} ${y1} H${mx} V${y2} H${x2}"/>`;
+    })));
+    return d;
+  }
+
+  connectLive(s => {
+    const ck = (s.casterLogo || '') + '|' + (s.caster || '');
+    if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, 70); window._ck = ck; }
+    if (window._bg !== (s.matchupBg || '')) {
+      window._bg = s.matchupBg || '';
+      document.body.style.background = window._bg ? `url("brand/${encodeURIComponent(window._bg)}") center / cover no-repeat, #020409` : '';
+      document.body.classList.toggle('custom-bg', !!window._bg);
+    }
+    const b = s.bracket;
+    if (!b) {
+      $('tname').textContent = s.event || ''; $('tsub').textContent = '';
+      $('fit').style.transform = ''; $('fit').innerHTML = '';
+      $('stage').innerHTML = '<div id="fit"></div><div class="empty">Load a Challonge bracket<br>in the control panel</div>';
+      return;
+    }
+    $('tname').textContent = b.name; fitText($('tname'), 46, 24);
+    $('tsub').textContent = [b.game, b.type === 'double' ? 'Double elimination' : b.type === 'single' ? 'Single elimination' : '', b.state === 'complete' ? 'Final results' : ''].filter(Boolean).join(' · ');
+    if (b.type === 'other' || (!b.winners.length && !b.losers.length)) {
+      $('stage').innerHTML = '<div id="fit"></div><div class="empty">' + (b.type === 'other'
+        ? 'This bracket format isn\'t supported yet<br>(single and double elimination only)' : 'No matches yet - start the bracket on Challonge') + '</div>';
+      return;
+    }
+
+    let html = '', svg = '', width = 0, height = 0;
+    const view = s.bracketView || 'full';
+    if (b.type === 'double' && b.losers.length && view !== 'full') {
+      // show just one half of a big double-elimination bracket, as large as possible
+      const rounds = view === 'losers' ? b.losers : b.winners.concat(b.finals || []);
+      const sec = layoutSection(rounds, 0, 34);
+      html = `<div class="sec-label" style="left:0;top:0">${view === 'losers' ? 'Losers bracket' : 'Winners bracket'}</div>` + sec.html;
+      svg = lines(rounds, sec.pos); width = sec.width; height = sec.bottom;
+      return draw(html, svg, width, height);
+    }
+    const dbl = b.type === 'double' && b.losers.length;
+    const top = dbl ? 34 : 0;
+    const w = layoutSection(b.winners, 0, top);
+    html += w.html; svg += lines(b.winners, w.pos);
+    if (dbl) html += `<div class="sec-label" style="left:0;top:0">Winners bracket</div>`;
+    let fx = w.width + GAPX, fyMid = (top + LAB + w.bottom) / 2;
+    width = w.width; height = w.bottom;
+    if (dbl) {
+      const ly = w.bottom + 50;
+      html += `<div class="sec-label" style="left:0;top:${ly}px">Losers bracket</div>`;
+      const l = layoutSection(b.losers, 0, ly + 34);
+      html += l.html; svg += lines(b.losers, l.pos);
+      width = Math.max(width, l.width); height = l.bottom;
+      fx = Math.max(w.width, l.width) + GAPX; fyMid = (top + LAB + height) / 2;
+      // grand final(s): to the right, joined to the winners final and the losers final
+      const wf = b.winners[b.winners.length - 1].matches[0], lf = b.losers[b.losers.length - 1].matches[0];
+      b.finals.forEach((r, i) => {
+        const x = fx + i * (W + GAPX), y = fyMid - BOX / 2;
+        html += `<div class="rlabel" style="left:${x}px;top:${y - LAB}px">${esc(r.label)}</div>` + matchHTML(r.matches[0], x, y);
+        const join = (p, done) => { if (!p) return; const x1 = p.x + W, y1 = p.y + BOX / 2, mx = x - GAPX / 2;
+          svg += `<path class="${done ? 'done' : ''}" d="M${x1} ${y1} H${mx} V${y + BOX / 2} H${x}"/>`; };
+        if (i === 0) { join(wf && w.pos[wf.id], wf && wf.state === 'complete'); join(lf && l.pos[lf.id], lf && lf.state === 'complete'); }
+        else { const prev = { x: fx + (i - 1) * (W + GAPX), y }; svg += `<path d="M${prev.x + W} ${y + BOX / 2} H${x}"/>`; }
+        width = Math.max(width, x + W);
+      });
+    } else if (b.third) {
+      const fin = w.pos[b.winners[b.winners.length - 1].matches[0].id];
+      const x = fin.x, y = fin.y + BOX + 70;
+      html += `<div class="rlabel" style="left:${x}px;top:${y - LAB}px">3rd place</div>` + matchHTML(b.third, x, y);
+      height = Math.max(height, y + BOX);
+    }
+    draw(html, svg, width, height);
+  });
+
+  // scale the whole bracket to fit the screen (small brackets grow, up to 1.8x)
+  function draw(html, svg, width, height) {
+    const st = $('stage');
+    st.innerHTML = `<div id="fit" style="width:${width}px;height:${height + 20}px"><svg class="lines" width="${width}" height="${height + 20}">${svg}</svg>${html}</div>`;
+    const k = Math.min(st.clientWidth / width, st.clientHeight / (height + 20), 1.8);
+    const fit = $('fit');
+    fit.style.transform = `translate(${(st.clientWidth - width * k) / 2}px, ${Math.max(0, (st.clientHeight - (height + 20) * k) / 2)}px) scale(${k})`;
+    fit.querySelectorAll('.m .nm').forEach(el => fitText(el, el.parentElement.classList.contains('tbd') ? 15 : 17, 11));
+  }
+</script>
+</body>
+</html>
