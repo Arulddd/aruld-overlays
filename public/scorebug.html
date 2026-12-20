@@ -88,17 +88,70 @@
   body[data-sbpips="square"] .pip { width: 12px; height: 12px; transform: none; }
   body[data-sbpips="off"] .pips, body[data-sbpips="off"] #pipSep { display: none; }
 
+  /* ---- Team name bars: shape, background, team colour, score box (Customisation > Scorebug) ---- */
+  .hdr.alpha { --tc: var(--alpha); --tch: var(--alpha-hi); --tcr: var(--alpha-rgb); --dir: 90deg; }
+  .hdr.bravo { --tc: var(--bravo); --tch: var(--bravo-hi); --tcr: var(--bravo-rgb); --dir: 270deg; }
+  body[data-sbteam="off"] .hdr { --tc: var(--neon); --tch: var(--neon-bright); --tcr: var(--neon-rgb); }
+  .hdr { background: none !important; isolation: isolate; }
+  .hdr .bgl, .hdr .tint { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .hdr .bgl { opacity: var(--sbo); background: linear-gradient(180deg, var(--tint-darker) 0%, #04060a 100%); }
+  /* the team colour washes in towards the score box */
+  .hdr .tint { background: linear-gradient(var(--dir), transparent 0%, rgba(var(--tcr), calc(var(--sbtint) * .9)) 100%); }
+  body[data-sbbg="fade"] .hdr .bgl { background: linear-gradient(var(--dir), #04060a 0%, rgba(var(--tcr), .25) 45%, rgba(var(--tcr), .85) 100%); }
+  body[data-sbbg="team"] .hdr .bgl { background: linear-gradient(180deg, var(--tch), var(--tc)); }
+  body[data-sbbg="carbon"] .hdr .bgl { background-color: #121418;
+    background-image: linear-gradient(27deg, #0b0c0f 5px, transparent 5px), linear-gradient(207deg, #0b0c0f 5px, transparent 5px),
+      linear-gradient(27deg, #1d2026 5px, transparent 5px), linear-gradient(207deg, #1d2026 5px, transparent 5px),
+      linear-gradient(90deg, #15171b 10px, transparent 10px), linear-gradient(#181a1f 25%, #13151a 25%, #13151a 50%, transparent 50%, transparent 75%, #1f2228 75%, #1f2228);
+    background-position: 0 5px, 10px 0, 0 10px, 10px 5px, 0 0, 0 0; background-size: 20px 20px; }
+  body[data-sbbg="stripes"] .hdr .bgl { background: repeating-linear-gradient(-55deg, rgba(var(--tcr), .3) 0 7px, #05070b 7px 19px); }
+  body[data-sbbg="hex"] .hdr .bgl { background-color: #05070b;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'%3E%3Cpath d='M14 0l14 8.1v16.2L14 32.4 0 24.3V8.1zM14 32.4V48.5M0 24.3l-14 8.1M28 24.3l14 8.1' fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1.3'/%3E%3C/svg%3E");
+    background-size: 28px 48.5px; }
+  body[data-sbbg="metal"] .hdr .bgl { background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(180deg, #4a5059 0%, #23272e 48%, #15181d 52%, #2a2e35 100%); }
+  body[data-sbbg="glass"] .hdr .bgl { background: linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.06) 48%, rgba(0,0,0,.25) 52%, rgba(0,0,0,.45) 100%), rgba(var(--tcr), .35); }
+  body[data-sbbg="neon"] .hdr .bgl { background: radial-gradient(ellipse 70% 140% at 50% 120%, rgba(var(--neon-rgb), .55), transparent 70%), #04060a; }
+  body[data-sbbg="image"] .hdr .bgl { background: linear-gradient(rgba(0,0,0,var(--sbdim)), rgba(0,0,0,var(--sbdim))), var(--sbimg) center / cover no-repeat, #04060a; }
+  /* keep the team name readable on busier backgrounds */
+  body:not([data-sbbg="dark"]) .hdr .name { text-shadow: 0 0 6px rgba(0,0,0,.95), 0 2px 4px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.7); }
+
+  /* shapes (the outer end of each bar - the score box end stays square against the game's score) */
+  body[data-sbshape="slant"] .hdr.alpha { clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%); }
+  body[data-sbshape="slant"] .hdr.bravo { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 100%, 0 100%); }
+  body[data-sbshape="clipped"] .hdr.alpha { clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px), 0 14px); }
+  body[data-sbshape="clipped"] .hdr.bravo { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+  body[data-sbshape="arrow"] .hdr.alpha { clip-path: polygon(24px 0, 100% 0, 100% 100%, 24px 100%, 0 50%); }
+  body[data-sbshape="arrow"] .hdr.bravo { clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%); }
+  body[data-sbshape="rounded"] .hdr { border-radius: 14px; overflow: hidden; border-top: none; }
+  body[data-sbshape="rounded"] .ltile { border-radius: 12px; }
+  body[data-sbshape="rounded"] .hdr .wins { border-radius: 0; }
+  /* keep names clear of the slanted / pointed ends */
+  body[data-sbshape="slant"] .hdr .id, body[data-sbshape="arrow"] .hdr .id { padding-left: 30px; padding-right: 30px; }
+
+  /* where the team colour shows */
+  .hdr::after { background: var(--tc) !important; }
+  body[data-sbaccent="side"] .hdr::after { top: 0; bottom: 0; height: auto; width: 6px; }
+  body[data-sbaccent="side"] .hdr.alpha::after { left: 0; right: auto; } body[data-sbaccent="side"] .hdr.bravo::after { right: 0; left: auto; }
+  body[data-sbaccent="outline"] .hdr::after { inset: 0; height: auto; width: auto; background: none !important; box-shadow: inset 0 0 0 2px var(--tc), inset 0 0 14px rgba(var(--tcr), .45); }
+  body[data-sbaccent="none"] .hdr::after { display: none; }
+  body[data-sbaccent="outline"] .hdr, body[data-sbaccent="none"] .hdr { border-top-color: transparent; }
+
+  /* score box */
+  .hdr .wins { background: linear-gradient(180deg, var(--tch), var(--tc)) !important; position: relative; z-index: 1; }
+  body[data-sbwins="outline"] .hdr .wins { background: rgba(4,6,10,.55) !important; box-shadow: inset 0 0 0 2px var(--tch); color: #fff; }
+  body[data-sbwins="dark"] .hdr .wins { background: #04060a !important; color: var(--tch); text-shadow: 0 0 10px rgba(var(--tcr), .8); }
+
   .bump { animation: bump .6s ease-out; }
   @keyframes bump { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 </style>
 </head>
 <body>
 <div id="wrap" class="hidden">
-  <div class="hdr alpha">
+  <div class="hdr alpha"><div class="bgl"></div><div class="tint"></div>
     <div class="id"><div class="name" id="nameA"></div></div>
     <div class="wins num" id="winsA">0</div>
   </div>
-  <div class="hdr bravo">
+  <div class="hdr bravo"><div class="bgl"></div><div class="tint"></div>
     <div class="id"><div class="name" id="nameB"></div></div>
     <div class="wins num" id="winsB">0</div>
   </div>

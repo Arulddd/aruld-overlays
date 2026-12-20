@@ -61,6 +61,7 @@ const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', g
   fx: 'none', fxAmount: 100, bgDim: 0, bgBlur: 0,
   // scorebug
   sbTeamColours: true, sbInfo: 'map', sbPips: 'bar', sbOpacity: 100,
+  sbShape: 'square', sbBg: 'dark', sbImage: '', sbImageDim: 45, sbTint: 0, sbAccent: 'bottom', sbWins: 'block',
   // bracket
   brSeeds: true, brScores: true, brLogos: true, brLines: 'glow', brCompact: false,
   // stream screens layout (Screens tab): order top to bottom, hidden items, alignment, sizes (%)
@@ -120,6 +121,11 @@ function applyTheme(theme) {
     const d = document.body.dataset;
     d.result = t.result; d.seriesend = t.seriesEnd === false ? 'off' : 'on';
     d.sbteam = t.sbTeamColours === false ? 'off' : 'on'; d.sbpips = t.sbPips; d.sbinfo = t.sbInfo;
+    d.sbshape = t.sbShape; d.sbbg = (t.sbBg === 'image' && !t.sbImage) ? 'dark' : t.sbBg; d.sbaccent = t.sbAccent; d.sbwins = t.sbWins;
+    const rs = document.documentElement.style;
+    rs.setProperty('--sbimg', t.sbImage ? `url("brand/${encodeURIComponent(t.sbImage)}")` : 'none');
+    rs.setProperty('--sbdim', String(Math.max(0, Math.min(.9, (Number(t.sbImageDim) || 0) / 100))));
+    rs.setProperty('--sbtint', String(Math.max(0, Math.min(1, (Number(t.sbTint) || 0) / 100))));
     d.brseeds = t.brSeeds === false ? 'off' : 'on'; d.brscores = t.brScores === false ? 'off' : 'on'; d.brlogos = t.brLogos === false ? 'off' : 'on'; d.brlines = t.brLines;
     document.documentElement.style.setProperty('--sbo', String(Math.max(.2, Math.min(1, (Number(t.sbOpacity) || 100) / 100))));
     document.body.dataset.pattern = t.pattern || 'grid';

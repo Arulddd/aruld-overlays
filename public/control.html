@@ -276,6 +276,29 @@
           <div><label>Background see-through <span data-val="sbOpacity"></span></label><input type="range" data-th="sbOpacity" data-pv="scorebug" min="40" max="100" step="5"></div>
           <div><label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-th="sbTeamColours" data-pv="scorebug"> TEAM COLOURS ON THE SCOREBUG</label></div>
         </div>
+        <div class="row">
+          <div><label>Team name bar shape</label>
+            <select data-th="sbShape" data-pv="scorebug"><option value="square">Square</option><option value="slant">Slanted end</option><option value="clipped">Clipped corners</option><option value="arrow">Arrow point</option><option value="rounded">Rounded</option></select></div>
+          <div><label>Team name bar background</label>
+            <select data-th="sbBg" data-pv="scorebug"><option value="dark">Dark (standard)</option><option value="fade">Team colour fade</option><option value="team">Solid team colour</option>
+              <option value="carbon">Carbon fibre</option><option value="stripes">Team colour stripes</option><option value="hex">Hex mesh</option><option value="metal">Brushed metal</option>
+              <option value="glass">Glass</option><option value="neon">Neon glow</option><option value="image">My own image…</option></select></div>
+        </div>
+        <div id="sbImgRow" style="display:none">
+          <label>Image behind the team names <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(a wide picture works best, about 600 x 50 - or any picture, it's cropped to fit)</span></label>
+          <div class="row"><select id="sbImage"></select><button style="flex:none" onclick="pickSbImg()">Upload…</button></div>
+          <div class="row"><div><label>Darken the image <span data-val="sbImageDim"></span></label><input type="range" data-th="sbImageDim" data-pv="scorebug" min="0" max="85" step="5"></div><div></div></div>
+        </div>
+        <div class="row">
+          <div><label>Team colour wash <span data-val="sbTint"></span></label><input type="range" data-th="sbTint" data-pv="scorebug" min="0" max="100" step="5"></div>
+          <div><label>Team colour shows as</label>
+            <select data-th="sbAccent" data-pv="scorebug"><option value="bottom">Line along the bottom</option><option value="side">Bar at the outer end</option><option value="outline">Outline all round</option><option value="none">Nothing</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Score box</label>
+            <select data-th="sbWins" data-pv="scorebug"><option value="block">Solid team colour</option><option value="outline">Outlined</option><option value="dark">Dark with coloured number</option></select></div>
+          <div></div>
+        </div>
 
         <div class="subhead">Bracket</div>
         <div class="row" style="flex-wrap:wrap;gap:4px 18px">
@@ -580,10 +603,13 @@
     document.querySelectorAll('[data-th]').forEach(el => { const v = t[el.dataset.th]; if (el.type === 'checkbox') el.checked = v !== false; else el.value = v; });
     showThVals(t);
     renderScLayout();
+    // scorebug image picker (only shown when "My own image" is chosen)
+    $('sbImage').innerHTML = ['<option value="">— Choose an image —</option>'].concat(brands.map(f => `<option ${f === t.sbImage ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+    $('sbImgRow').style.display = t.sbBg === 'image' ? '' : 'none';
     $('swatches').innerHTML = PRESETS.map(([n, c]) =>
       `<button class="swatch ${c.toLowerCase() === String(t.accent).toLowerCase() ? 'on' : ''}" title="${n}" style="background:${c}" onclick="setTheme({accent:'${c}'})"></button>`).join('');
   }
-  const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%', scLogo: '%', scHead: '%', scMsg: '%', scCount: '%', scTeams: '%', scMoney: '%', scGap: '%' };
+  const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%', sbImageDim: '%', sbTint: '%', scLogo: '%', scHead: '%', scMsg: '%', scCount: '%', scTeams: '%', scMoney: '%', scGap: '%' };
   function showThVals(t) { document.querySelectorAll('[data-val]').forEach(el => { const k = el.dataset.val; el.textContent = `(${t[k]}${TH_UNITS[k] || ''})`; }); }
   // ---- Stream screen layout (order, hide, line up, sizes) ----
   const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', money: 'Spins money', spinteams: 'Spins teams', teams: 'Teams' };
@@ -784,6 +810,8 @@
     if (el.id === 'stShow') { scr().showTeams = el.checked; return send(true); }
     if (el.id === 'stOnRespin') { scr().respinShuffle = el.checked; return send(true); }
     if (el.id === 'spRestart') { scr().restart = el.checked; return send(true); }
+    if (el.id === 'sbImage') { theme().sbImage = el.value; setPreview('scorebug'); return send(true); }
+    if (el.dataset && el.dataset.th === 'sbBg') { theme().sbBg = el.value; renderTheme(); setPreview('scorebug'); return send(true); }
     if (el.dataset && el.dataset.th) {
       const k = el.dataset.th, t = theme();
       t[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
@@ -909,6 +937,7 @@
   function pickLogo(k) { uploadFor = k; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickFont(slot) { uploadFor = 'font-' + slot; $('file').accept = '.woff2,.woff,.ttf,.otf'; $('file').value = ''; $('file').click(); }
   function pickBg() { uploadFor = 'bg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
+  function pickSbImg() { uploadFor = 'sbimg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickBrand() { uploadFor = 'brand'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickMapImg(i) { uploadFor = i; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   $('file').addEventListener('change', () => {
@@ -926,7 +955,7 @@
     const r = new FileReader();
     r.onload = async () => {
       const isFont = String(uploadFor).startsWith('font-');
-      const isMap = typeof uploadFor === 'number', isBg = uploadFor === 'bg', isBrand = uploadFor === 'brand' || isBg;
+      const isMap = typeof uploadFor === 'number', isBg = uploadFor === 'bg', isSb = uploadFor === 'sbimg', isBrand = uploadFor === 'brand' || isBg || isSb;
       const res = await (await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: upName, data: r.result, dir: isFont ? 'userfonts' : isMap ? 'maps' : isBrand ? 'brand' : 'logos' }) })).json();
       $('file').accept = 'image/*';
@@ -937,7 +966,8 @@
         renderTheme(); send(true); return;
       } else if (isBrand) {
         brands = await (await fetch('/api/files?dir=brand')).json();
-        if (isBg) S.matchupBg = res.file; else S.casterLogo = res.file;
+        if (isSb) { Object.assign(theme(), { sbImage: res.file, sbBg: 'image' }); setPreview('scorebug'); }
+        else if (isBg) S.matchupBg = res.file; else S.casterLogo = res.file;
       } else if (isMap) {
         mapImgs = await (await fetch('/api/files?dir=maps')).json();
         const m = S.maps[uploadFor]; m.image = res.file; m.map = mapNameFrom(res.file);

@@ -125,6 +125,10 @@ MORE LOOK & FEEL (Customisation tab)
     plus darken and blur sliders for an uploaded background image.
   - Scorebug: what shows next to the map number, marker style, see-through
     background, and team colours on or off.
+  - Scorebug team name bars: shape (square, slanted, clipped corners, arrow, rounded),
+    background (dark, team colour fade, solid team colour, carbon fibre, stripes, hex
+    mesh, brushed metal, glass, neon glow, or your own image with a darken slider),
+    a team colour wash, where the team colour shows, and the score box style.
   - Bracket: show or hide seeds, scores and logos, line style, and a compact layout.
   All of it is saved with your caster profile, like the colours and fonts.
 
