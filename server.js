@@ -58,6 +58,16 @@ try {
 
 // Changes every time the server starts, so open overlays know to reload fresh files
 const BOOT_ID = Date.now().toString(36);
+
+// ---------------------------------------------------------------------------
+// Usage check-ins: every few minutes a licensed panel tells Aruld's check-in sheet
+// "I'm running" - only the licence ID, the name on the key, the version, the pack name
+// and whether overlays are open. Nothing else (no IP, no stream or PC details) is sent.
+// Only Aruld's own panel (which has admin.json) can read the list back.
+// ---------------------------------------------------------------------------
+const CHECKIN_URL = process.env.CHECKIN_URL || 'https://script.google.com/macros/s/AKfycbyPWsR3Bcl4Ox4pkeiQRl2KyYczarq3unL0WjK4tYjSmK7cW_kmv2JiXc77tPFvZIUf1w/exec';
+const ADMIN_FILE = path.join(__dirname, 'admin.json');
+function adminCfg() { try { const a = JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8')); return a && a.key ? a : null; } catch { return null; } }
 // ---------------------------------------------------------------------------
 // Licence keys. Each caster gets a personal key from Aruld, signed with Aruld's private
 // key (which never leaves Aruld's PC). This copy can check a key is genuine with the
@@ -93,6 +103,14 @@ const licensed = () => licence.ok === true;
 
 const clients = new Set();
 const CURRENT_VERSION = 13; // must match OVERLAY_VERSION in public/live.js
+async function checkIn() {
+  if (!CHECKIN_URL || !licensed()) return;
+  const casting = [...meta.values()].some(m => m.page !== 'control' && !/preview/.test(m.page));
+  try {
+    await fetch(CHECKIN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'follow', signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({ id: licence.id, name: licence.name, version: readLocalVersion().version, pack: PACK.packName || '', casting }) });
+  } catch { /* offline or sheet unavailable - try again next time */ }
+}
 const meta = new Map();
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
@@ -366,7 +384,7 @@ const server = http.createServer(async (req, res) => {
       const r = checkKey(key);
       if (!r.ok) return json(res, 400, { ok: false, reason: r.reason });
       fs.writeFileSync(LICENCE_FILE, JSON.stringify({ key: r.key }, null, 2));
-      licence = r; broadcast();
+      licence = r; broadcast(); checkIn();
       console.log(`  Licensed to ${r.name}`);
       return json(res, 200, { ok: true, name: r.name });
     }
@@ -385,6 +403,21 @@ const server = http.createServer(async (req, res) => {
       state = incoming;
       broadcast();
       return json(res, 200, { ok: true });
+    }
+
+    // Admin centre (only works on Aruld's own copy, which has admin.json)
+    if (url.pathname === '/api/admin') {
+      const a = adminCfg();
+      if (!a) return json(res, 404, { enabled: false });
+      if (url.searchParams.get('probe')) return json(res, 200, { enabled: true });
+      const src = a.url || CHECKIN_URL;
+      if (!src) return json(res, 200, { enabled: true, error: 'The check-in sheet address isn\'t set up yet.' });
+      try {
+        const r = await fetch(src + (src.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(a.key) + '&t=' + Date.now(), { redirect: 'follow', signal: AbortSignal.timeout(20000) });
+        const d = JSON.parse(await r.text());
+        if (d.error) return json(res, 200, { enabled: true, error: d.error === 'not allowed' ? 'The sheet refused the admin key - check admin.json matches the script.' : d.error });
+        return json(res, 200, Object.assign({ enabled: true, me: licence.id || '', latest: (updateInfo && updateInfo.latest) || readLocalVersion().version }, d));
+      } catch (e) { return json(res, 200, { enabled: true, error: 'Couldn\'t reach the check-in sheet (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ').' }); }
     }
 
     if (url.pathname === '/api/clients') {
@@ -512,6 +545,7 @@ server.listen(PORT, '127.0.0.1', () => {
     if (u.available) console.log(`  >> Update available: v${u.latest} - open the control panel and press "Update now".`);
   });
   setInterval(checkForUpdate, 5 * 60 * 1000);
+  setTimeout(checkIn, 15 * 1000); setInterval(checkIn, 5 * 60 * 1000);   // usage check-in
   scheduleBracket();
   // Open the control panel now that the server is ready
   if (!process.argv.includes('--no-open')) {

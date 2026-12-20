@@ -43,6 +43,23 @@
   .cpick { height: 38px; padding: 2px; cursor: pointer; }
   input[type=range] { width: 100%; accent-color: var(--neon); padding: 0; border: none; background: none; }
   .segs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .privnote { margin-top: 4px; font-size: 11px; letter-spacing: .5px; color: #4f6680; }
+  #adminTabBtn { color: #ffd166; }
+  .adtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+  .adtile { padding: 12px 14px; background: #070b12; border: 1px solid #1b2b44; }
+  .adtile .n { font: 600 44px/1 'Teko', sans-serif; color: #fff; } .adtile .l { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #6f8aa6; }
+  .adtile.live .n { color: #5cffb0; } .adtile.cast .n { color: #ff5c7a; } .adtile.old .n { color: #ffd166; }
+  .adlive { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .adlive .p { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #070b12; border: 1px solid #1b4a36; font-weight: 700; color: #e6f2ff; }
+  .adlive .p small { color: #6f8aa6; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: #3a4a5e; flex: none; }
+  .dot.on { background: #5cffb0; box-shadow: 0 0 8px #5cffb0; } .dot.cast { background: #ff3b5c; box-shadow: 0 0 8px #ff3b5c; animation: blinkdot 1.4s infinite; }
+  @keyframes blinkdot { 50% { opacity: .45; } }
+  .adtable { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+  .adtable th { text-align: left; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #6f8aa6; padding: 6px 8px; border-bottom: 1px solid #1b2b44; }
+  .adtable td { padding: 7px 8px; border-bottom: 1px solid #111c2c; color: #dbe9f7; white-space: nowrap; }
+  .adtable td.id { font-family: monospace; color: #8aa3bd; } .adtable .oldv { color: #ffd166; font-weight: 700; }
+  .adtable tr.me td { background: rgba(30,155,255,.08); }
   .spinbox { display: none; margin: 4px 0 6px; padding: 10px 12px; border: 1px solid rgba(30,155,255,.35); background: rgba(10,40,80,.18); }
   .spinbox.on { display: block; }
   .stresult { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -143,6 +160,7 @@
   <button data-go="tournament" onclick="showTab('tournament')">Tournament</button>
   <button data-go="screens" onclick="showTab('screens')">Stream screens</button>
   <button data-go="custom" onclick="showTab('custom')">Customisation</button>
+  <button data-go="admin" id="adminTabBtn" onclick="showTab('admin')" style="display:none">Admin</button>
 </nav>
 <div class="grid">
   <section class="wide" data-tab="casting">
@@ -340,6 +358,21 @@
     <div class="pvbox" id="pvboxB" style="max-width:960px"><iframe id="pvframeB" data-src="bracket.html?preview=1" title="Bracket preview" scrolling="no"></iframe></div>
   </section>
 
+  <section class="wide" data-tab="admin" id="adminSec">
+    <h2>Admin centre <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(only on your copy - who's using the panel)</span></h2>
+    <div class="row" style="align-items:center">
+      <div class="hint" id="adUpdated" style="margin:0">Loading…</div>
+      <input id="adSearch" placeholder="Search names, IDs, versions…" style="flex:none;width:260px">
+      <button style="flex:none" onclick="loadAdmin(true)">↻ Refresh</button>
+    </div>
+    <div class="adtiles" id="adTiles"></div>
+    <div class="subhead">Live now <span>- panels that checked in during the last 10 minutes</span></div>
+    <div id="adLive" class="adlive"></div>
+    <div class="subhead">Everyone <span>- every licence that has ever checked in</span></div>
+    <div style="overflow-x:auto"><table class="adtable"><thead><tr><th></th><th>Name</th><th>Licence</th><th>Version</th><th>Pack</th><th>Last seen</th><th>Last casting</th><th>First seen</th><th>Check-ins</th></tr></thead><tbody id="adRows"></tbody></table></div>
+    <div class="hint" style="margin-top:8px">Panels check in about every 5 minutes while they're open. Older versions (before 1.8.5) don't check in, so people who haven't updated yet won't show until they do.</div>
+  </section>
+
   <section class="wide" data-tab="screens" id="screensSec">
     <h2>Stream screens <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(OBS screen: http://localhost:7777/screen.html - Starting soon, BRB, Ending and Spins)</span></h2>
     <div class="lookgrid">
@@ -489,7 +522,7 @@
   </section>
 </div>
 
-<div class="ver"><div id="licLine"></div><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div></div>
+<div class="ver"><div id="licLine"></div><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div><div class="privnote">Sends a small usage check-in every few minutes (the name on your licence key and the version only).</div></div>
 
 <input type="file" id="file" accept="image/*" style="display:none">
 
@@ -611,6 +644,51 @@
   }
   const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%', sbImageDim: '%', sbTint: '%', scLogo: '%', scHead: '%', scMsg: '%', scCount: '%', scTeams: '%', scMoney: '%', scGap: '%' };
   function showThVals(t) { document.querySelectorAll('[data-val]').forEach(el => { const k = el.dataset.val; el.textContent = `(${t[k]}${TH_UNITS[k] || ''})`; }); }
+  // ---- Admin centre (only appears when this copy has admin.json) ----
+  let adminOn = false, adminData = null, adminTimer = null;
+  fetch('/api/admin?probe=1').then(r => r.ok ? r.json() : null).then(d => {
+    if (d && d.enabled) { adminOn = true; $('adminTabBtn').style.display = ''; try { if (localStorage.getItem('aruldPanelTab') === 'admin') showTab('admin'); } catch (e) {} }
+  }).catch(() => {});
+  const vnum = v => String(v || '0').split('.').map(n => parseInt(n) || 0);
+  const older = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
+  function ago(iso) {
+    if (!iso) return '—';
+    const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' hr ago';
+    const d = Math.round(s / 86400); return d === 1 ? 'yesterday' : d + ' days ago';
+  }
+  const within = (iso, mins) => iso && (Date.now() - Date.parse(iso)) < mins * 60000;
+  async function loadAdmin(manual) {
+    clearTimeout(adminTimer);
+    if (!adminOn) return;
+    try {
+      const d = await (await fetch('/api/admin')).json();
+      if (d.error) { $('adUpdated').innerHTML = `<span style="color:#ff8fa3">${esc(d.error)}</span>`; }
+      else { adminData = d; renderAdmin(); }
+    } catch (e) { $('adUpdated').innerHTML = '<span style="color:#ff8fa3">Couldn\'t load the list.</span>'; }
+    if (document.querySelector('#tabs button.on')?.dataset.go === 'admin') adminTimer = setTimeout(loadAdmin, 30000);
+  }
+  function renderAdmin() {
+    const d = adminData; if (!d) return;
+    const users = (d.users || []).slice().sort((a, b) => Date.parse(b.lastSeen || 0) - Date.parse(a.lastSeen || 0));
+    const live = users.filter(u => within(u.lastSeen, 11)), casting = live.filter(u => within(u.lastCasting, 11));
+    const old = users.filter(u => d.latest && older(u.version, d.latest) && within(u.lastSeen, 60 * 24 * 14));
+    $('adTiles').innerHTML = [['live', live.length, 'Live now'], ['cast', casting.length, 'Casting now'], ['', users.filter(u => within(u.lastSeen, 1440)).length, 'Active today'],
+      ['', users.filter(u => within(u.lastSeen, 10080)).length, 'This week'], ['old', old.length, 'Out of date']]
+      .map(([c, n, l]) => `<div class="adtile ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+    $('adLive').innerHTML = live.length ? live.map(u => `<div class="p"><span class="dot ${within(u.lastCasting, 11) ? 'cast' : 'on'}"></span>${esc(u.name || u.id)}
+      <small>v${esc(u.version)}${within(u.lastCasting, 11) ? ' · casting' : ''}</small></div>`).join('') : '<div class="hint" style="margin:0">Nobody else right now.</div>';
+    const q = ($('adSearch').value || '').toLowerCase();
+    $('adRows').innerHTML = users.filter(u => !q || [u.name, u.id, u.version, u.pack].join(' ').toLowerCase().includes(q)).map(u => `<tr class="${u.id === d.me ? 'me' : ''}">
+      <td><span class="dot ${within(u.lastCasting, 11) ? 'cast' : within(u.lastSeen, 11) ? 'on' : ''}"></span></td>
+      <td><b>${esc(u.name || '—')}</b>${u.id === d.me ? ' <small style="color:#5cc8ff">(you)</small>' : ''}</td><td class="id">${esc(u.id)}</td>
+      <td class="${d.latest && older(u.version, d.latest) ? 'oldv' : ''}">${esc(u.version)}</td><td>${esc(u.pack)}</td>
+      <td title="${esc(u.lastSeen)}">${ago(u.lastSeen)}</td><td>${ago(u.lastCasting)}</td><td>${u.firstSeen ? new Date(u.firstSeen).toLocaleDateString('en-GB') : '—'}</td><td>${u.checkins}</td></tr>`).join('')
+      || `<tr><td colspan="9" class="hint">${q ? 'No matches.' : 'No check-ins yet.'}</td></tr>`;
+    $('adUpdated').textContent = `${users.length} licence${users.length === 1 ? '' : 's'} · updated ${new Date().toLocaleTimeString('en-GB')} · refreshes every 30 seconds`;
+  }
+  document.addEventListener('input', e => { if (e.target.id === 'adSearch') renderAdmin(); });
+
   // ---- Stream screen layout (order, hide, line up, sizes) ----
   const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', money: 'Spins money', spinteams: 'Spins teams', teams: 'Teams' };
   function scOrderNow() {
@@ -756,11 +834,12 @@
   }
   // Tabs: Casting / Tournament / Customisation (remembered in this browser)
   function showTab(name) {
-    if (!['casting', 'tournament', 'screens', 'custom'].includes(name)) name = 'casting';
+    if (!['casting', 'tournament', 'screens', 'custom', 'admin'].includes(name) || (name === 'admin' && !adminOn)) name = 'casting';
     document.querySelectorAll('.grid > section[data-tab]').forEach(sec => sec.classList.toggle('tab-on', sec.dataset.tab === name));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
     if (name === 'tournament') { const f = $('pvframeB'); if (!f.src) f.src = f.dataset.src; }
-    if (name === 'screens') { const f = $('pvframeX'); if (!f.src) f.src = f.dataset.src; }   // only load the bracket preview when it's wanted
+    if (name === 'screens') { const f = $('pvframeX'); if (!f.src) f.src = f.dataset.src; }
+    if (name === 'admin') loadAdmin();   // only load the bracket preview when it's wanted
     try { localStorage.setItem('aruldPanelTab', name); } catch (e) {}
     fitPreview();
   }

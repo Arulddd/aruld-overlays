@@ -132,6 +132,12 @@ MORE LOOK & FEEL (Customisation tab)
   - Bracket: show or hide seeds, scores and logos, line style, and a compact layout.
   All of it is saved with your caster profile, like the colours and fonts.
 
+USAGE CHECK-INS
+  While the panel is running it sends Aruld a small check-in about every 5 minutes, so he
+  can see how many people use it. It contains only: your licence ID, the name on your
+  licence key, the version, the pack name, and whether any overlays are open. Nothing else
+  is sent - no IP address is stored, and nothing about your stream, OBS or PC.
+
 UPDATES
   When a new version is released, the control panel shows "UPDATE AVAILABLE" at the top.
   Press "Update now" - it downloads the new version and restarts by itself (OBS reloads
