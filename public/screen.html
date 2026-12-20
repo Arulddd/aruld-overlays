@@ -44,6 +44,23 @@
   body[data-scalign="left"] .bar { background: linear-gradient(90deg, var(--neon), transparent); }
   body[data-scalign="right"] .bar { background: linear-gradient(90deg, transparent, var(--neon)); }
   #stage > .hid { display: none !important; }
+  #stage > * { flex-shrink: 0; }   /* never squash items - the teams shrink to fit instead */
+  /* side-by-side: everything else in a column on the left, the spins teams on the right */
+  #lcol { display: contents; }
+  /* (the extra [data-scalign] makes these win over the Line up rules, which mean something else in a row) */
+  body[data-scalign] #stage.split { flex-direction: row; align-items: center; justify-content: flex-start; gap: 60px; }
+  body[data-scalign][data-scvalign="top"] #stage.split { align-items: flex-start; } body[data-scalign][data-scvalign="bottom"] #stage.split { align-items: flex-end; }
+  #stage.split #lcol { display: flex; flex-direction: column; align-items: center; text-align: center; width: 640px; flex-shrink: 0; }
+  body[data-scalign="left"] #stage.split #lcol { align-items: flex-start; text-align: left; }
+  body[data-scalign="right"] #stage.split #lcol { align-items: flex-end; text-align: right; }
+  body[data-scalign="right"] #stage.split { flex-direction: row-reverse; }
+  body[data-scalign] #stage.split #lcol { justify-content: center; }
+  #stage.split h1 { width: 640px; }
+  #stage.split .money .track { width: 560px; }
+  #stage.split .money .raised { font-size: 116px; }
+  /* the teams fill all the space beside the column, centred in it */
+  #stage.split .steams { margin-top: 0 !important; flex: 1 1 auto; align-items: center !important; }
+  #stage.split .stgrid { justify-content: center !important; }
   #count, #next { zoom: var(--z, 1); }
   .count .clock { text-align: center; }
   body[data-scalign="left"] .next { align-items: flex-start; } body[data-scalign="right"] .next { align-items: flex-end; }
@@ -88,6 +105,22 @@
   .money .raised.bump { animation: bump .6s ease-out; }
   @keyframes bump { 30% { transform: scale(1.12); } }
 
+  /* Spins: randomised teams */
+  .steams { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 1660px; }
+  .steams.off { display: none; }
+  body[data-scalign="left"] .steams { align-items: flex-start; } body[data-scalign="right"] .steams { align-items: flex-end; }
+  .stgrid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  body[data-scalign="left"] .stgrid { justify-content: flex-start; } body[data-scalign="right"] .stgrid { justify-content: flex-end; }
+  .stcard { width: 300px; border: 2px solid rgba(var(--neon-rgb), .55); background: linear-gradient(180deg, rgba(var(--deep-rgb), .35), rgba(4,8,14,.8));
+       box-shadow: 0 0 16px rgba(var(--neon-rgb), calc(.25 * var(--gk))); text-align: center; }
+  .stcard .th { padding: 5px 0 3px; font-family: var(--font-head); font-weight: 600; font-size: 26px; letter-spacing: 4px; text-transform: uppercase; color: #04060a; background: var(--neon-bright); }
+  .stcard .pl { padding: 6px 10px; font-weight: 700; font-size: 28px; letter-spacing: 1px; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid rgba(var(--neon-rgb), .18); }
+  .stcard .pl:first-of-type { border-top: none; }
+  .stcard.lo { border-style: dashed; opacity: .75; } .stcard.lo .th { background: rgba(var(--neon-rgb), .35); color: #fff; }
+  .stcard .pl.spin { color: var(--neon-bright); filter: blur(.6px); }
+  .stcard.land { animation: land .5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes land { 0% { transform: scale(1.12); box-shadow: 0 0 40px var(--neon); } }
+
   .next { margin-top: 46px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .next.off { display: none; }
   .next .lab { font-weight: 700; font-size: 20px; letter-spacing: 8px; color: var(--label); text-transform: uppercase; }
@@ -113,6 +146,7 @@
 <div class="pattern"></div>
 <div class="scan"></div>
 <div id="stage">
+  <div id="lcol"></div>
   <div id="casterMark" data-item="logo"></div>
   <div class="event" id="event" data-item="event"></div>
   <h1 id="heading" data-item="heading"></h1>
@@ -125,6 +159,7 @@
     <div class="track"><div class="fill" id="fill"></div></div>
     <div class="left" id="left">£10 to respin</div>
   </div>
+  <div class="steams off" id="steams" data-item="spinteams"><div class="stgrid" id="stGrid"></div></div>
   <div class="next off" id="next" data-item="teams">
     <div class="lab" id="nextLab">Up next</div>
     <div class="row">
@@ -142,7 +177,7 @@
   const DONE = { soon: 'Starting now', brb: 'Back any second', end: '', spin: "Time's up" };
   const gbp = v => '£' + (Math.round((Number(v) || 0) * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: (Number(v) || 0) % 1 ? 2 : 0, maximumFractionDigits: 2 });
   let S = null;
-  const ITEMS = ['logo', 'event', 'heading', 'bar', 'message', 'count', 'money', 'teams'];
+  const ITEMS = ['logo', 'event', 'heading', 'bar', 'message', 'count', 'money', 'spinteams', 'teams'];
   const pct = (v, d) => Math.max(.3, Math.min(2.5, (Number(v) || d) / 100));
   // put the items in the chosen order, hide the hidden ones, apply sizes and spacing
   function applyLayout(t) {
@@ -188,6 +223,67 @@
     }
   }
   setInterval(tick, 250);
+
+  // ---- Spins: randomised teams (with a slot-machine shuffle when they're re-drawn) ----
+  let stSeq = null, stTimer = null;
+  function cardsHTML(teams, left, names) {
+    const card = (label, list, cls) => `<div class="stcard ${cls || ''}"><div class="th">${esc(label)}</div>${list.map(n => `<div class="pl">${esc(n)}</div>`).join('')}</div>`;
+    return teams.map((tm, i) => card('Team ' + (i + 1), tm)).join('') + (left.length ? card('Not placed', left, 'lo') : '');
+  }
+  function renderSpinTeams(s, kind) {
+    const sc = s.screen || {}, box = $('steams');
+    const teams = Array.isArray(sc.teams) ? sc.teams : [], left = Array.isArray(sc.leftover) ? sc.leftover : [];
+    const on = kind === 'spin' && sc.showTeams !== false && teams.length > 0;
+    box.classList.toggle('off', !on);
+    if (!on) { stSeq = sc.teamsSeq || 0; return; }
+    const seq = sc.teamsSeq || 0, grid = $('stGrid');
+    if (stSeq === null || seq === stSeq) { if (!stTimer) grid.innerHTML = cardsHTML(teams, left); stSeq = seq; return; }
+    // a new draw: names spin for a moment, then each team lands in turn
+    stSeq = seq; clearInterval(stTimer);
+    grid.innerHTML = cardsHTML(teams, left);
+    const all = teams.flat().concat(left), slots = [...grid.querySelectorAll('.pl')], cards = [...grid.querySelectorAll('.stcard')];
+    const t0 = Date.now(), per = Math.max(90, Math.min(260, 2400 / Math.max(1, cards.length))), spinFor = 1100;
+    let landed = 0;
+    stTimer = setInterval(() => {
+      const el = Date.now() - t0, shouldLand = Math.min(cards.length, Math.max(0, Math.floor((el - spinFor) / per) + 1));
+      cards.forEach((c, ci) => {
+        const pls = [...c.querySelectorAll('.pl')];
+        if (ci < shouldLand) {
+          if (ci >= landed) { const real = ci < teams.length ? teams[ci] : left; pls.forEach((p, k) => { p.textContent = real[k]; p.classList.remove('spin'); }); c.classList.add('land'); }
+        } else pls.forEach(p => { p.textContent = all[Math.floor(Math.random() * all.length)]; p.classList.add('spin'); });
+      });
+      landed = shouldLand;
+      if (landed >= cards.length) { clearInterval(stTimer); stTimer = null; }
+    }, 70);
+  }
+  // size the teams to fill the space that's left. If stacking everything would make them too small,
+  // switch to side-by-side (everything else on the left, teams on the right) - whichever lets them be bigger.
+  function setSplit(on) {
+    const st = $('stage'), lc = $('lcol');
+    if (on === st.classList.contains('split')) return;
+    if (on) [...st.children].filter(e => e !== lc && e.id !== 'steams').forEach(e => lc.appendChild(e));
+    else [...lc.children].forEach(e => st.insertBefore(e, $('steams')));
+    st.classList.toggle('split', on);
+  }
+  function bestFit(availW, availH) {
+    const grid = $('stGrid'), cards = [...grid.querySelectorAll('.stcard')];
+    const cw = 300 + 14, ch = Math.max(...cards.map(c => c.offsetHeight)) + 14, n = cards.length;
+    let best = { z: 0, c: n };
+    for (let c = 1; c <= n; c++) {
+      const rows = Math.ceil(n / c), z = Math.min(1.3, availW / (c * cw), availH / (rows * ch));
+      if (z > best.z + .001) best = { z, c };
+    }
+    return best;
+  }
+  function fitStage() {
+    const g = $('steams'), grid = $('stGrid'); g.style.zoom = 1; grid.style.maxWidth = '';
+    if (g.classList.contains('off') || !grid.querySelector('.stcard')) { setSplit(false); return; }
+    // on the Spins screen the teams always sit beside the other items, filling the space on the right
+    setSplit(true);
+    const use = bestFit(1660 - 640 - 60, 1080 - 140);
+    grid.style.maxWidth = (use.c * 314) + 'px';
+    g.style.zoom = Math.max(.3, use.z).toFixed(3);
+  }
   connectLive(s => {
     S = s;
     setBackdrop(s);
@@ -223,8 +319,10 @@
     $('tmA').classList.toggle('lost', kind === 'end' && decided && r.a < r.b);
     $('tmB').classList.toggle('lost', kind === 'end' && decided && r.b < r.a);
     fitText($('nmA'), 40, 22); fitText($('nmB'), 40, 22);
+    renderSpinTeams(s, kind);
     tick();
     applyLayout(t);
+    fitStage();
     runIntro(s);
   });
 </script>

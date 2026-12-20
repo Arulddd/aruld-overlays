@@ -111,6 +111,11 @@ SPINS (Stream screens tab -> Spins)
     (or keeps the extra, if ticked) and the countdown restarts (if ticked).
   - "Start spins again" goes back to Spin #1 and your first target.
   - Untick "Show the money" for a screen with just the timer.
+  - Team randomiser: pick 2, 3 or 4 players per team, paste the names (one per line),
+    press "Randomise teams". The teams spin and land on the Spins screen. Players who
+    don't fit show as "Not placed" (or go in a smaller last team). Tick "Re-randomise
+    the teams when I press Respin done" to get new teams on every respin. The teams fill the
+    space beside the timer and money, and are sized to fit.
 
 MORE LOOK & FEEL (Customisation tab)
   - Played maps: standard, winner's team colour, a "WIN" stamp, or faded out.

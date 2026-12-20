@@ -64,7 +64,7 @@ const DEFAULT_THEME = { accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', g
   // bracket
   brSeeds: true, brScores: true, brLogos: true, brLines: 'glow', brCompact: false,
   // stream screens layout (Screens tab): order top to bottom, hidden items, alignment, sizes (%)
-  scOrder: ['logo', 'event', 'heading', 'bar', 'message', 'count', 'money', 'teams'], scHide: [], scAlign: 'center', scVAlign: 'middle',
+  scOrder: ['logo', 'event', 'heading', 'bar', 'message', 'count', 'money', 'spinteams', 'teams'], scHide: [], scAlign: 'left', scVAlign: 'middle',
   scLogo: 100, scHead: 100, scMsg: 100, scCount: 100, scTeams: 100, scMoney: 100, scGap: 100 };
 // Built-in fonts (files in fonts/, declared in common.css). Uploaded fonts are stored as "file:<name>".
 const BUILTIN_FONTS = ['Teko', 'Rajdhani', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Saira Condensed', 'Anton', 'Russo One', 'Orbitron', 'Exo 2', 'Chakra Petch', 'Montserrat'];

@@ -45,6 +45,11 @@
   .segs { display: flex; gap: 6px; flex-wrap: wrap; }
   .spinbox { display: none; margin: 4px 0 6px; padding: 10px 12px; border: 1px solid rgba(30,155,255,.35); background: rgba(10,40,80,.18); }
   .spinbox.on { display: block; }
+  .stresult { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stresult .t { padding: 4px 8px; background: #070b12; border: 1px solid #1b2b44; font-size: 13px; color: #cfe6ff; }
+  .stresult .t b { color: #5cc8ff; margin-right: 4px; } .stresult .t.lo { border-style: dashed; color: #8aa3bd; }
+  textarea#stNames { width: 100%; resize: vertical; font: 600 15px 'Rajdhani', sans-serif; background: #070b12; color: #e6f2ff; border: 1px solid #1b2b44; padding: 8px 10px; outline: none; }
+  textarea#stNames:focus { border-color: var(--neon); }
   button.big { padding: 12px; font-size: 16px; letter-spacing: 2px; background: linear-gradient(180deg, #1e9bff, #0a4fd6); border-color: #5cc8ff; color: #fff; }
   .sclist { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
   .scrow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: #070b12; border: 1px solid #1b2b44; cursor: grab; user-select: none; }
@@ -357,6 +362,23 @@
           </div>
           <div class="hint" id="spNext"></div>
           </div>
+
+          <div class="subhead">Team randomiser <span>- shuffle players into teams (shows on the Spins screen)</span></div>
+          <div class="row" style="align-items:end">
+            <div style="flex:none"><label>Players per team</label><div class="segs" id="stSizeSeg">
+              <button data-v="2" onclick="setScreen({teamSize:2})">2</button><button data-v="3" onclick="setScreen({teamSize:3})">3</button><button data-v="4" onclick="setScreen({teamSize:4})">4</button></div></div>
+            <div><label>Players that don't fit</label>
+              <select id="stLeft"><option value="subs">Show as "Not placed"</option><option value="small">Put them in a smaller last team</option></select></div>
+          </div>
+          <label>Player names <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(one per line, or separated by commas)</span> <span id="stCount" class="hint" style="margin:0;text-transform:none;letter-spacing:1px"></span></label>
+          <textarea id="stNames" rows="6" placeholder="Aruld&#10;Smelling Salty&#10;Player 3&#10;Player 4"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="big" style="flex:2" onclick="randomiseTeams()">🎲 Randomise teams</button>
+            <button class="danger" style="flex:1" onclick="clearTeams()">Clear teams</button>
+          </div>
+          <label class="toggle" style="margin-top:8px"><input type="checkbox" id="stShow"> SHOW THE TEAMS ON THE SPINS SCREEN</label>
+          <label class="toggle" style="margin:2px 0 0"><input type="checkbox" id="stOnRespin"> RE-RANDOMISE THE TEAMS WHEN I PRESS "RESPIN DONE"</label>
+          <div id="stResult" class="stresult"></div>
         </div>
         <div class="row">
           <div><label>Heading <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(blank = the screen's name)</span></label><input id="scHeading" placeholder="e.g. Grand Finals starting soon"></div>
@@ -410,7 +432,7 @@
           <div><label>Space between items <span data-val="scGap"></span></label><input type="range" data-th="scGap" min="0" max="300" step="10"></div>
           <div></div>
         </div>
-        <div class="row" style="margin-top:10px"><button class="danger" style="flex:none" onclick="scPreset('centre', true)">Reset screen layout</button></div>
+        <div class="row" style="margin-top:10px"><button class="danger" style="flex:none" onclick="scPreset('default', true)">Reset screen layout</button></div>
       </div>
       <div>
         <label>Preview</label>
@@ -564,7 +586,7 @@
   const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%', scLogo: '%', scHead: '%', scMsg: '%', scCount: '%', scTeams: '%', scMoney: '%', scGap: '%' };
   function showThVals(t) { document.querySelectorAll('[data-val]').forEach(el => { const k = el.dataset.val; el.textContent = `(${t[k]}${TH_UNITS[k] || ''})`; }); }
   // ---- Stream screen layout (order, hide, line up, sizes) ----
-  const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', money: 'Spins money', teams: 'Teams' };
+  const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', money: 'Spins money', spinteams: 'Spins teams', teams: 'Teams' };
   function scOrderNow() {
     const t = theme(), keys = Object.keys(SC_ITEMS);
     return (Array.isArray(t.scOrder) ? t.scOrder.filter(k => keys.includes(k)) : []).concat(keys).filter((k, i, a) => a.indexOf(k) === i);
@@ -589,12 +611,13 @@
   }
   function scPreset(name, confirmIt) {
     if (confirmIt && !confirm('Put the stream screen layout back to the default?')) return;
-    const base = { scOrder: DEFAULT_THEME.scOrder.slice(), scHide: [], scAlign: 'center', scVAlign: 'middle', scLogo: 100, scHead: 100, scMsg: 100, scCount: 100, scTeams: 100, scMoney: 100, scGap: 100 };
+    const base = { scOrder: DEFAULT_THEME.scOrder.slice(), scHide: [], scAlign: DEFAULT_THEME.scAlign, scVAlign: 'middle', scLogo: 100, scHead: 100, scMsg: 100, scCount: 100, scTeams: 100, scMoney: 100, scGap: 100 };
     const P = {
-      centre: {},
+      default: {},
+      centre: { scAlign: 'center' },
       left: { scAlign: 'left' },
-      lower: { scAlign: 'left', scVAlign: 'bottom', scOrder: ['logo', 'heading', 'bar', 'message', 'count', 'money', 'teams', 'event'], scHide: ['event'], scLogo: 70, scHead: 80, scGap: 70 },
-      count: { scOrder: ['logo', 'heading', 'count', 'money', 'bar', 'message', 'teams', 'event'], scLogo: 75, scHead: 70, scCount: 200, scTeams: 85, scHide: ['event'] }
+      lower: { scAlign: 'left', scVAlign: 'bottom', scOrder: ['logo', 'heading', 'bar', 'message', 'count', 'money', 'spinteams', 'teams', 'event'], scHide: ['event'], scLogo: 70, scHead: 80, scGap: 70 },
+      count: { scOrder: ['logo', 'heading', 'count', 'money', 'spinteams', 'bar', 'message', 'teams', 'event'], scLogo: 75, scHead: 70, scCount: 200, scTeams: 85, scHide: ['event'] }
     };
     setTheme(Object.assign(base, P[name] || {}));
   }
@@ -614,7 +637,39 @@
   })();
 
   // ---- Stream screens (Starting soon / BRB / Ending) ----
-  const scr = () => (S.screen = Object.assign({ kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true, raised: 0, goal: 10, goalStep: 5, spinNo: 1, carry: false, restart: true, lastMins: 0, showMoney: true }, S.screen || {}));
+  const scr = () => (S.screen = Object.assign({ kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true, raised: 0, goal: 10, goalStep: 5, spinNo: 1, carry: false, restart: true, lastMins: 0, showMoney: true,
+    players: '', teamSize: 2, leftMode: 'subs', teams: [], leftover: [], showTeams: true, respinShuffle: true, teamsSeq: 0 }, S.screen || {}));
+  // ---- Team randomiser ----
+  const playerList = () => (scr().players || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
+  function fairShuffle(a) {   // Fisher-Yates with the browser's secure random numbers
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const r = new Uint32Array(1); crypto.getRandomValues(r); const j = r[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function drawTeams() {
+    const c = scr(), size = [2, 3, 4].includes(+c.teamSize) ? +c.teamSize : 2, list = fairShuffle(playerList());
+    const full = Math.floor(list.length / size), teams = [];
+    for (let i = 0; i < full; i++) teams.push(list.slice(i * size, i * size + size));
+    let left = list.slice(full * size);
+    if (left.length && c.leftMode === 'small') { teams.push(left); left = []; }
+    return { teams, leftover: left, teamsSeq: (c.teamsSeq || 0) + 1 };
+  }
+  function randomiseTeams() {
+    const n = playerList().length, size = +scr().teamSize || 2;
+    if (n < size) return alert(`Add at least ${size} player names first.`);
+    setScreen(drawTeams());
+  }
+  function clearTeams() { if (confirm('Clear the teams off the screen? (Your list of names stays.)')) setScreen({ teams: [], leftover: [] }); }
+  function renderTeamsPanel() {
+    const c = scr(), n = playerList().length, size = +c.teamSize || 2;
+    document.querySelectorAll('#stSizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === size));
+    if (document.activeElement !== $('stNames')) $('stNames').value = c.players || '';
+    $('stLeft').value = c.leftMode || 'subs'; $('stShow').checked = c.showTeams !== false; $('stOnRespin').checked = c.respinShuffle !== false;
+    const left = n % size;
+    $('stCount').textContent = n ? `- ${n} names = ${Math.floor(n / size)} teams of ${size}${left ? ` + ${left} ${c.leftMode === 'small' ? 'in a smaller team' : 'not placed'}` : ''}` : '';
+    const teams = c.teams || [], lo = c.leftover || [];
+    $('stResult').innerHTML = teams.map((t, i) => `<span class="t"><b>T${i + 1}</b>${t.map(esc).join(', ')}</span>`).join('') + (lo.length ? `<span class="t lo"><b>Not placed</b>${lo.map(esc).join(', ')}</span>` : '');
+  }
   // ---- Spins (money raised towards the next respin) ----
   const money = v => '£' + (Math.round((Number(v) || 0) * 100) / 100).toFixed((Number(v) || 0) % 1 ? 2 : 0);
   const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -623,6 +678,7 @@
     const c = scr(), extra = Math.max(0, r2(c.raised - c.goal));
     const patch = { spinNo: (parseInt(c.spinNo) || 1) + 1, goal: r2(c.goal + (Number(c.goalStep) || 0)), raised: c.carry ? extra : 0 };
     if (c.restart && c.lastMins > 0) patch.target = Date.now() + Math.round(c.lastMins * 60000);
+    if (c.respinShuffle !== false && playerList().length >= (+c.teamSize || 2) && (c.teams || []).length) Object.assign(patch, drawTeams());   // new teams on every respin
     setScreen(patch);
   }
   function resetSpins() {
@@ -641,6 +697,7 @@
     for (const [id, k] of [['spRaised', 'raised'], ['spGoal', 'goal'], ['spNo', 'spinNo'], ['spStep', 'goalStep']]) if (document.activeElement !== $(id)) $(id).value = c[k];
     $('spCarry').checked = !!c.carry; $('spRestart').checked = c.restart !== false;
     $('spShow').checked = c.showMoney !== false; $('spMoneyCtl').style.display = c.showMoney !== false ? '' : 'none';
+    renderTeamsPanel();
     const hit = c.goal > 0 && c.raised >= c.goal;
     $('spNext').innerHTML = (hit ? '<b style="color:#5cffb0">Target reached - RESPIN! </b>' : `${money(c.goal - c.raised)} still needed. `) +
       `After this respin the next target will be <b>${money(r2(c.goal + (Number(c.goalStep) || 0)))}</b>.`;
@@ -722,6 +779,10 @@
     if (el.id === 'spNo') { scr().spinNo = Math.max(1, parseInt(el.value) || 1); renderScreen(); return send(); }
     if (el.id === 'spCarry') { scr().carry = el.checked; return send(true); }
     if (el.id === 'spShow') { scr().showMoney = el.checked; renderScreen(); return send(true); }
+    if (el.id === 'stNames') { scr().players = el.value; renderTeamsPanel(); return send(); }
+    if (el.id === 'stLeft') { scr().leftMode = el.value; renderTeamsPanel(); return send(true); }
+    if (el.id === 'stShow') { scr().showTeams = el.checked; return send(true); }
+    if (el.id === 'stOnRespin') { scr().respinShuffle = el.checked; return send(true); }
     if (el.id === 'spRestart') { scr().restart = el.checked; return send(true); }
     if (el.dataset && el.dataset.th) {
       const k = el.dataset.th, t = theme();
