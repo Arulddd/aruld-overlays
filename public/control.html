@@ -43,6 +43,7 @@
   .cpick { height: 38px; padding: 2px; cursor: pointer; }
   input[type=range] { width: 100%; accent-color: var(--neon); padding: 0; border: none; background: none; }
   .segs { display: flex; gap: 6px; flex-wrap: wrap; }
+  #appLine { margin-top: 6px; } #appLine a { cursor: pointer; } #appMsg { display: block; margin-top: 4px; letter-spacing: .5px; color: #9fe8ff; }
   .privnote { margin-top: 4px; font-size: 11px; letter-spacing: .5px; color: #4f6680; }
   #adminTabBtn { color: #ffd166; }
   .adtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
@@ -522,7 +523,7 @@
   </section>
 </div>
 
-<div class="ver"><div id="licLine"></div><div id="verLine"></div><div id="updStatus"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div><div class="privnote">Sends a small usage check-in every few minutes (the name on your licence key and the version only).</div></div>
+<div class="ver"><div id="licLine"></div><div id="verLine"></div><div id="updStatus"></div><div id="appLine"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div><div class="privnote">Sends a small usage check-in every few minutes (the name on your licence key and the version only).</div></div>
 
 <input type="file" id="file" accept="image/*" style="display:none">
 
@@ -1098,7 +1099,7 @@
   }
   async function doUpdate(force) {
     const b = $('updateBanner'); b.className = 'ubanner'; b.style.display = 'flex';
-    b.innerHTML = '<b>UPDATING…</b><span class="notes">Downloading the new version. This page and your overlays will reload by themselves - don\'t close the black window.</span>';
+    b.innerHTML = '<b>UPDATING…</b><span class="notes">Downloading the new version. This page and your overlays will reload by themselves - don\'t close the panel.</span>';
     try {
       const r = await (await fetch('/api/update/apply' + (force ? '?force=1' : ''), { method: 'POST' })).json();
       if (r.error) throw new Error(r.error);
@@ -1109,12 +1110,38 @@
         await new Promise(res => setTimeout(res, 1000));
         try { const u = await (await fetch('/api/update')).json(); if (u.current === target && (wentDown || !force || i > 3)) { location.reload(); return; } } catch { wentDown = true; }
       }
-      b.innerHTML = '<span class="notes">Updated. If this page looks stuck, close the black window and run start.bat again.</span>';
+      b.innerHTML = '<span class="notes">Updated. If this page looks stuck, close the panel and open it again from your desktop shortcut (or start.bat).</span>';
     } catch (e) {
       b.className = 'ubanner err'; b.innerHTML = `<span class="notes">Update failed: ${esc(e.message)} - nothing was changed.</span>`;
     }
   }
   setInterval(() => loadUpdate(false), 5 * 60 * 1000);
+
+  // ---- Desktop app (shortcut + stop) ----
+  async function loadAppLine() {
+    try {
+      const p = await (await fetch('/api/ping')).json();
+      $('appLine').innerHTML = (p.platform === 'win32'
+        ? `<a onclick="installApp()" title="Puts an 'Aruld's Caster Control Panel' icon on your desktop and in the Start menu. It opens the panel as its own app with no black window.">install desktop app</a> · ` : '')
+        + `<a onclick="stopPanel()" title="Closes the panel completely. Your overlays in OBS go offline until you open it again.">stop panel</a><span id="appMsg"></span>`;
+    } catch {}
+  }
+  async function installApp() {
+    $('appMsg').textContent = 'Creating shortcuts…';
+    try {
+      const r = await (await fetch('/api/shortcut', { method: 'POST' })).json();
+      $('appMsg').textContent = r.ok
+        ? "Done! \"Aruld's Caster Control Panel\" is now on your desktop and in the Start menu. Use it from now on instead of start.bat - you can right-click it in the taskbar and pin it."
+        : (r.error || 'Could not create the shortcuts.');
+    } catch { $('appMsg').textContent = 'Could not reach the panel.'; }
+  }
+  async function stopPanel() {
+    if (!confirm('Stop the panel?\n\nYour overlays in OBS go offline until you open the panel again.')) return;
+    try { await fetch('/api/quit', { method: 'POST' }); } catch {}
+    document.body.innerHTML = '<div style="height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font:600 28px Teko,sans-serif;letter-spacing:2px;color:#9fe8ff;background:#05080d">PANEL STOPPED<span style="font:14px sans-serif;color:#6f8aa6;letter-spacing:0">You can close this window. Open the panel again from your desktop shortcut.</span></div>';
+    setTimeout(() => { try { window.close(); } catch {} }, 1500);
+  }
+  loadAppLine();
 
   function watch() {
     const es = new EventSource('/api/events?page=control');

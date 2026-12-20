@@ -12,7 +12,24 @@ ONE-TIME SETUP
 
 EVERY STREAM
   1. Double-click start.bat (keep the black window open while streaming).
-     The control panel opens in your browser automatically.
+     The control panel opens in its own window automatically.
+     Windows: once you've installed the desktop app (below), use the
+     "Aruld's Caster Control Panel" icon instead - no black window.
+
+DESKTOP APP (Windows, one time)
+  1. Open the panel with start.bat as normal.
+  2. At the very bottom of the panel click "install desktop app".
+     An "Aruld's Caster Control Panel" icon appears on your desktop and in
+     the Start menu. Right-click it in the taskbar -> Pin to taskbar if you like.
+  3. Close the black window. From now on just open the icon:
+     - the panel opens as its own app window (no address bar or tabs)
+     - it runs quietly in the background (no black window)
+     - a small "A" icon sits in the tray by the clock: double-click it to
+       reopen the panel, right-click -> Stop panel to close everything
+  Closing the panel window does NOT stop your overlays. To stop completely use
+  the tray icon or "stop panel" at the bottom of the panel.
+  If anything goes wrong, start.bat still works and shows any error messages.
+  Node.js is still needed.
 
 ADD TO OBS (one time)
   Scorebug (made for the in-game Codcaster view):
