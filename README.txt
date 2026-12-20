@@ -102,6 +102,16 @@ STREAM SCREENS (Stream screens tab)
     at the top / middle / bottom, and resize the logo, heading, message, countdown and
     teams. Quick layouts: Centred, Left column, Low & left, Big countdown.
 
+SPINS (Stream screens tab -> Spins)
+  - A screen with a countdown and the money raised towards the next team respin.
+  - Set "Needed to respin" and "Each respin, raise the target by". Add money as it comes
+    in with +£1 / +£2 / +£5 / +£10 / +£20 or any amount (-£1 / -£5 to fix a mistake).
+  - When the target is reached the bar fills and RESPIN! shows. Press "Respin done -
+    next spin": the spin number goes up, the target goes up, raised goes back to £0
+    (or keeps the extra, if ticked) and the countdown restarts (if ticked).
+  - "Start spins again" goes back to Spin #1 and your first target.
+  - Untick "Show the money" for a screen with just the timer.
+
 MORE LOOK & FEEL (Customisation tab)
   - Played maps: standard, winner's team colour, a "WIN" stamp, or faded out.
   - When the series is won: a WINNERS badge and the other team fades.

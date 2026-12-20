@@ -43,6 +43,9 @@
   .cpick { height: 38px; padding: 2px; cursor: pointer; }
   input[type=range] { width: 100%; accent-color: var(--neon); padding: 0; border: none; background: none; }
   .segs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .spinbox { display: none; margin: 4px 0 6px; padding: 10px 12px; border: 1px solid rgba(30,155,255,.35); background: rgba(10,40,80,.18); }
+  .spinbox.on { display: block; }
+  button.big { padding: 12px; font-size: 16px; letter-spacing: 2px; background: linear-gradient(180deg, #1e9bff, #0a4fd6); border-color: #5cc8ff; color: #fff; }
   .sclist { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
   .scrow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: #070b12; border: 1px solid #1b2b44; cursor: grab; user-select: none; }
   .scrow.drag { opacity: .4; } .scrow.over { border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon) inset; }
@@ -310,7 +313,7 @@
   </section>
 
   <section class="wide" data-tab="screens" id="screensSec">
-    <h2>Stream screens <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(OBS screen: http://localhost:7777/screen.html - Starting soon, BRB and Ending)</span></h2>
+    <h2>Stream screens <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(OBS screen: http://localhost:7777/screen.html - Starting soon, BRB, Ending and Spins)</span></h2>
     <div class="lookgrid">
       <div>
         <label>Which screen</label>
@@ -318,6 +321,42 @@
           <button data-kind="soon" onclick="setScreen({kind:'soon'})">Starting soon</button>
           <button data-kind="brb" onclick="setScreen({kind:'brb'})">Be right back</button>
           <button data-kind="end" onclick="setScreen({kind:'end'})">Thanks for watching</button>
+          <button data-kind="spin" onclick="setScreen({kind:'spin'})">Spins</button>
+        </div>
+        <div id="spinBox" class="spinbox">
+          <div class="subhead" style="margin-top:12px;border-top:none;padding-top:0">Spins <span>- money raised towards the next respin (shows on the Spins screen)</span></div>
+          <label class="toggle" style="margin:0 0 6px"><input type="checkbox" id="spShow"> SHOW THE MONEY (RESPIN TRACKER) - UNTICK FOR A SCREEN WITH JUST THE TIMER</label>
+          <div id="spMoneyCtl">
+          <div class="row" style="align-items:end">
+            <div><label>Raised so far (£)</label><input id="spRaised" type="number" min="0" step="0.01"></div>
+            <div><label>Needed to respin (£)</label><input id="spGoal" type="number" min="0" step="0.01"></div>
+            <div><label>Spin number</label><input id="spNo" type="number" min="1" step="1"></div>
+          </div>
+          <label>Money in <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(adds to "raised so far")</span></label>
+          <div class="row" style="flex-wrap:wrap;align-items:center">
+            <button style="flex:none" onclick="addMoney(1)">+£1</button>
+            <button style="flex:none" onclick="addMoney(2)">+£2</button>
+            <button style="flex:none" onclick="addMoney(5)">+£5</button>
+            <button style="flex:none" onclick="addMoney(10)">+£10</button>
+            <button style="flex:none" onclick="addMoney(20)">+£20</button>
+            <input id="spAmt" type="number" min="0" step="0.01" placeholder="£ other" style="flex:none;width:100px">
+            <button style="flex:none" onclick="addMoney(+$('spAmt').value); $('spAmt').value=''">Add</button>
+            <button style="flex:none" onclick="addMoney(-1)" title="Take £1 off (if you added too much)">−£1</button>
+            <button style="flex:none" onclick="addMoney(-5)" title="Take £5 off">−£5</button>
+          </div>
+          <div class="row" style="align-items:end;margin-top:6px">
+            <div><label>Each respin, raise the target by (£)</label><input id="spStep" type="number" min="0" step="0.01"></div>
+            <div style="flex:2">
+              <label class="toggle" style="margin:0 0 4px"><input type="checkbox" id="spCarry"> CARRY ANY EXTRA MONEY OVER TO THE NEXT SPIN</label>
+              <label class="toggle" style="margin:0"><input type="checkbox" id="spRestart"> RESTART THE COUNTDOWN AFTER A RESPIN</label>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="big" style="flex:2" onclick="respinDone()">✓ Respin done - next spin</button>
+            <button class="danger" style="flex:1" onclick="resetSpins()">Start spins again</button>
+          </div>
+          <div class="hint" id="spNext"></div>
+          </div>
         </div>
         <div class="row">
           <div><label>Heading <span class="hint" style="margin:0;text-transform:none;letter-spacing:1px">(blank = the screen's name)</span></label><input id="scHeading" placeholder="e.g. Grand Finals starting soon"></div>
@@ -365,7 +404,11 @@
         </div>
         <div class="row">
           <div><label>Teams size <span data-val="scTeams"></span></label><input type="range" data-th="scTeams" min="50" max="180" step="5"></div>
+          <div><label>Spins money size <span data-val="scMoney"></span></label><input type="range" data-th="scMoney" min="50" max="180" step="5"></div>
+        </div>
+        <div class="row">
           <div><label>Space between items <span data-val="scGap"></span></label><input type="range" data-th="scGap" min="0" max="300" step="10"></div>
+          <div></div>
         </div>
         <div class="row" style="margin-top:10px"><button class="danger" style="flex:none" onclick="scPreset('centre', true)">Reset screen layout</button></div>
       </div>
@@ -518,10 +561,10 @@
     $('swatches').innerHTML = PRESETS.map(([n, c]) =>
       `<button class="swatch ${c.toLowerCase() === String(t.accent).toLowerCase() ? 'on' : ''}" title="${n}" style="background:${c}" onclick="setTheme({accent:'${c}'})"></button>`).join('');
   }
-  const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%', scLogo: '%', scHead: '%', scMsg: '%', scCount: '%', scTeams: '%', scGap: '%' };
+  const TH_UNITS = { fxAmount: '%', bgDim: '%', bgBlur: 'px', sbOpacity: '%', scLogo: '%', scHead: '%', scMsg: '%', scCount: '%', scTeams: '%', scMoney: '%', scGap: '%' };
   function showThVals(t) { document.querySelectorAll('[data-val]').forEach(el => { const k = el.dataset.val; el.textContent = `(${t[k]}${TH_UNITS[k] || ''})`; }); }
   // ---- Stream screen layout (order, hide, line up, sizes) ----
-  const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', teams: 'Teams' };
+  const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', money: 'Spins money', teams: 'Teams' };
   function scOrderNow() {
     const t = theme(), keys = Object.keys(SC_ITEMS);
     return (Array.isArray(t.scOrder) ? t.scOrder.filter(k => keys.includes(k)) : []).concat(keys).filter((k, i, a) => a.indexOf(k) === i);
@@ -546,12 +589,12 @@
   }
   function scPreset(name, confirmIt) {
     if (confirmIt && !confirm('Put the stream screen layout back to the default?')) return;
-    const base = { scOrder: DEFAULT_THEME.scOrder.slice(), scHide: [], scAlign: 'center', scVAlign: 'middle', scLogo: 100, scHead: 100, scMsg: 100, scCount: 100, scTeams: 100, scGap: 100 };
+    const base = { scOrder: DEFAULT_THEME.scOrder.slice(), scHide: [], scAlign: 'center', scVAlign: 'middle', scLogo: 100, scHead: 100, scMsg: 100, scCount: 100, scTeams: 100, scMoney: 100, scGap: 100 };
     const P = {
       centre: {},
       left: { scAlign: 'left' },
-      lower: { scAlign: 'left', scVAlign: 'bottom', scOrder: ['logo', 'heading', 'bar', 'message', 'count', 'teams', 'event'], scHide: ['event'], scLogo: 70, scHead: 80, scGap: 70 },
-      count: { scOrder: ['logo', 'heading', 'count', 'bar', 'message', 'teams', 'event'], scLogo: 75, scHead: 70, scCount: 200, scTeams: 85, scHide: ['event'] }
+      lower: { scAlign: 'left', scVAlign: 'bottom', scOrder: ['logo', 'heading', 'bar', 'message', 'count', 'money', 'teams', 'event'], scHide: ['event'], scLogo: 70, scHead: 80, scGap: 70 },
+      count: { scOrder: ['logo', 'heading', 'count', 'money', 'bar', 'message', 'teams', 'event'], scLogo: 75, scHead: 70, scCount: 200, scTeams: 85, scHide: ['event'] }
     };
     setTheme(Object.assign(base, P[name] || {}));
   }
@@ -571,7 +614,22 @@
   })();
 
   // ---- Stream screens (Starting soon / BRB / Ending) ----
-  const scr = () => (S.screen = Object.assign({ kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true }, S.screen || {}));
+  const scr = () => (S.screen = Object.assign({ kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true, raised: 0, goal: 10, goalStep: 5, spinNo: 1, carry: false, restart: true, lastMins: 0, showMoney: true }, S.screen || {}));
+  // ---- Spins (money raised towards the next respin) ----
+  const money = v => '£' + (Math.round((Number(v) || 0) * 100) / 100).toFixed((Number(v) || 0) % 1 ? 2 : 0);
+  const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
+  function addMoney(v) { if (!v) return; const c = scr(); setScreen({ raised: Math.max(0, r2(c.raised + v)) }); }
+  function respinDone() {
+    const c = scr(), extra = Math.max(0, r2(c.raised - c.goal));
+    const patch = { spinNo: (parseInt(c.spinNo) || 1) + 1, goal: r2(c.goal + (Number(c.goalStep) || 0)), raised: c.carry ? extra : 0 };
+    if (c.restart && c.lastMins > 0) patch.target = Date.now() + Math.round(c.lastMins * 60000);
+    setScreen(patch);
+  }
+  function resetSpins() {
+    const c = scr(), first = Number(c.startGoal) > 0 ? c.startGoal : c.goal;
+    if (!confirm(`Start the spins again from Spin #1? Raised goes back to £0 and the target goes back to ${money(first)}.`)) return;
+    setScreen({ spinNo: 1, raised: 0, goal: first });
+  }
   function renderScreen() {
     const c = scr();
     document.querySelectorAll('#scKinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === c.kind));
@@ -579,10 +637,17 @@
     if (document.activeElement !== $('scMessage')) $('scMessage').value = c.message || '';
     if (document.activeElement !== $('scDone')) $('scDone').value = c.doneText || '';
     $('scShowMatch').checked = c.showMatch !== false;
+    $('spinBox').classList.toggle('on', c.kind === 'spin');
+    for (const [id, k] of [['spRaised', 'raised'], ['spGoal', 'goal'], ['spNo', 'spinNo'], ['spStep', 'goalStep']]) if (document.activeElement !== $(id)) $(id).value = c[k];
+    $('spCarry').checked = !!c.carry; $('spRestart').checked = c.restart !== false;
+    $('spShow').checked = c.showMoney !== false; $('spMoneyCtl').style.display = c.showMoney !== false ? '' : 'none';
+    const hit = c.goal > 0 && c.raised >= c.goal;
+    $('spNext').innerHTML = (hit ? '<b style="color:#5cffb0">Target reached - RESPIN! </b>' : `${money(c.goal - c.raised)} still needed. `) +
+      `After this respin the next target will be <b>${money(r2(c.goal + (Number(c.goalStep) || 0)))}</b>.`;
     showLeft();
   }
   function setScreen(patch) { Object.assign(scr(), patch); renderScreen(); send(true); }
-  function startCountdown(mins) { if (!(mins > 0)) return alert('Type how many minutes first.'); setScreen({ target: Date.now() + Math.round(mins * 60000) }); }
+  function startCountdown(mins) { if (!(mins > 0)) return alert('Type how many minutes first.'); setScreen({ target: Date.now() + Math.round(mins * 60000), lastMins: mins }); }
   function addMinute() { const c = scr(); setScreen({ target: Math.max(Date.now(), c.target || 0) + 60000 }); }
   function stopCountdown() { setScreen({ target: 0 }); }
   function showLeft() {
@@ -649,6 +714,15 @@
     if (el.id === 'scMessage') { scr().message = el.value; return send(); }
     if (el.id === 'scDone') { scr().doneText = el.value; return send(); }
     if (el.id === 'scShowMatch') { scr().showMatch = el.checked; return send(true); }
+    if (['spRaised', 'spGoal', 'spStep'].includes(el.id)) {
+      const c = scr(); c[{ spRaised: 'raised', spGoal: 'goal', spStep: 'goalStep' }[el.id]] = Math.max(0, r2(el.value));
+      if (el.id === 'spGoal' && (parseInt(c.spinNo) || 1) === 1) c.startGoal = c.goal;   // remember the first target for "Start spins again"
+      renderScreen(); return send();
+    }
+    if (el.id === 'spNo') { scr().spinNo = Math.max(1, parseInt(el.value) || 1); renderScreen(); return send(); }
+    if (el.id === 'spCarry') { scr().carry = el.checked; return send(true); }
+    if (el.id === 'spShow') { scr().showMoney = el.checked; renderScreen(); return send(true); }
+    if (el.id === 'spRestart') { scr().restart = el.checked; return send(true); }
     if (el.dataset && el.dataset.th) {
       const k = el.dataset.th, t = theme();
       t[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
