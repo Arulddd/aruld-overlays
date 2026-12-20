@@ -146,6 +146,11 @@ function openPanelWindow() {
   const cmd = process.platform === 'win32' ? `start "" "${u}"` : process.platform === 'darwin' ? `open "${u}"` : `xdg-open "${u}"`;
   exec(cmd, () => {});
 }
+// true once "install desktop app" has made the Start menu shortcut (the desktop one can live in OneDrive, so check this)
+function appInstalled() {
+  if (process.platform !== 'win32' || !process.env.APPDATA) return false;
+  return fs.existsSync(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', "Aruld's Caster Control Panel.lnk"));
+}
 function installShortcuts() {
   return new Promise(resolve => {
     if (process.platform !== 'win32') return resolve({ error: 'Desktop shortcuts are only for Windows. On a Mac, keep using start-mac.command.' });
@@ -451,7 +456,7 @@ const server = http.createServer(async (req, res) => {
     // Everything below needs a valid licence (updates above/below still work so fixes can arrive)
     const isUpdate = url.pathname.startsWith('/api/update');
     // app-mode helpers used by the launcher and tray icon - always allowed
-    if (url.pathname === '/api/ping') return json(res, 200, { ok: true, app: true, platform: process.platform });
+    if (url.pathname === '/api/ping') return json(res, 200, { ok: true, app: true, platform: process.platform, installed: appInstalled() });
     if (url.pathname === '/api/open-window') { openPanelWindow(); return json(res, 200, { ok: true }); }
     if (url.pathname === '/api/quit' && req.method === 'POST') {
       json(res, 200, { ok: true });

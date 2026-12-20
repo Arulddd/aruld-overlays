@@ -103,6 +103,10 @@
   .ver a { color: #7fb6e6; cursor: pointer; text-decoration: underline; }
   .ostatus { margin: -4px 0 12px; padding: 8px 12px; border: 1px solid #1b2b44; background: var(--panel); font-size: 14px; letter-spacing: 1px; line-height: 1.5; }
   .ostatus .ok { color: #5cffb0; } .ostatus .bad { color: #ff8fa3; font-weight: 700; } .ostatus .dim { color: #6f8aa6; }
+  #instBtn { margin-left: auto; margin-right: 10px; font-size: 12px; letter-spacing: 2px; padding: 3px 10px; text-transform: uppercase; cursor: pointer;
+    color: var(--neon); background: transparent; border: 1px solid var(--neon); box-shadow: 0 0 8px rgba(30,155,255,.35); font-weight: 700; }
+  #instBtn:hover { background: var(--neon); color: #000; } #instBtn.done { color: #5cffb0; border-color: #5cffb0; box-shadow: none; }
+  #instBtn + #conn { margin-left: 0; }
   #conn { margin-left: auto; font-size: 12px; letter-spacing: 2px; padding: 3px 8px; border: 1px solid; }
   #conn.ok { color: #5cffb0; border-color: #5cffb0; } #conn.bad { color: #ff5c7a; border-color: #ff5c7a; }
   .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -141,7 +145,7 @@
 </style>
 </head>
 <body>
-<h1><span class="brandline"><span class="aruld-mark" role="img" aria-label="Aruld"></span><span class="poss">'s Caster Control Panel</span></span> <span id="conn" class="bad">OFFLINE</span></h1>
+<h1><span class="brandline"><span class="aruld-mark" role="img" aria-label="Aruld"></span><span class="poss">'s Caster Control Panel</span></span> <button id="instBtn" style="display:none" onclick="installApp()" title="Puts an 'Aruld's Caster Control Panel' icon on your desktop and in the Start menu. It opens the panel as its own app with no black window.">&#11015; Install desktop app</button><span id="conn" class="bad">OFFLINE</span></h1>
 
 <div id="lock" class="lock" style="display:none">
   <div class="lockbox">
@@ -1121,19 +1125,23 @@
   async function loadAppLine() {
     try {
       const p = await (await fetch('/api/ping')).json();
+      $('instBtn').style.display = p.platform === 'win32' && !p.installed ? '' : 'none';
       $('appLine').innerHTML = (p.platform === 'win32'
         ? `<a onclick="installApp()" title="Puts an 'Aruld's Caster Control Panel' icon on your desktop and in the Start menu. It opens the panel as its own app with no black window.">install desktop app</a> · ` : '')
         + `<a onclick="stopPanel()" title="Closes the panel completely. Your overlays in OBS go offline until you open it again.">stop panel</a><span id="appMsg"></span>`;
     } catch {}
   }
   async function installApp() {
-    $('appMsg').textContent = 'Creating shortcuts…';
+    const btn = $('instBtn');
+    $('appMsg').textContent = 'Creating shortcuts…'; btn.textContent = 'Installing…'; btn.disabled = true;
     try {
       const r = await (await fetch('/api/shortcut', { method: 'POST' })).json();
+      if (r.ok) { btn.className = 'done'; btn.textContent = '✓ Icon added to your desktop'; setTimeout(() => btn.style.display = 'none', 8000); }
+      else { btn.textContent = '⬇ Install desktop app'; btn.disabled = false; alert(r.error || 'Could not create the shortcuts.'); }
       $('appMsg').textContent = r.ok
         ? "Done! \"Aruld's Caster Control Panel\" is now on your desktop and in the Start menu. Use it from now on instead of start.bat - you can right-click it in the taskbar and pin it."
         : (r.error || 'Could not create the shortcuts.');
-    } catch { $('appMsg').textContent = 'Could not reach the panel.'; }
+    } catch { $('appMsg').textContent = 'Could not reach the panel.'; btn.textContent = '⬇ Install desktop app'; btn.disabled = false; }
   }
   async function stopPanel() {
     if (!confirm('Stop the panel?\n\nYour overlays in OBS go offline until you open the panel again.')) return;
