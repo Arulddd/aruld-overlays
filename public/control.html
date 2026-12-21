@@ -569,7 +569,69 @@
       </div>
       <label>Logo</label>
       <div class="row"><select data-k="${k}" data-f="logo">${opts}</select>
-        <button style="flex:none" onclick="pickLogo('${k}')">Upload…</button></div>`;
+        <button style="flex:none" onclick="pickLogo('${k}')">Upload…</button></div>
+      <label class="toggle" style="margin-top:8px" title="When you upload a logo, the plain background around it is cut away and the empty edges trimmed, so only the logo shows.">
+        <input type="checkbox" class="autoBg" ${S.autoBg !== false ? 'checked' : ''}> Remove the logo's background when uploading</label>
+      ${bgNote[k] ? `<div class="hint" style="margin-top:2px">${esc(bgNote[k])}</div>` : ''}`;
+  }
+
+  // ---- Team logos: cut away a plain background (white, black or any solid colour) and trim the empty edges ----
+  const bgNote = {};
+  function cleanLogo(dataURL) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+          const W = Math.max(1, Math.round(img.width * k)), H = Math.max(1, Math.round(img.height * k));
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, W, H);
+          const id = cx.getImageData(0, 0, W, H), d = id.data, N = W * H;
+          const border = [];
+          for (let x = 0; x < W; x++) border.push(x, (H - 1) * W + x);
+          for (let y = 1; y < H - 1; y++) border.push(y * W, y * W + W - 1);
+          const clear = border.filter(i => d[i * 4 + 3] < 20).length;
+          let note = '';
+          if (clear / border.length < 0.4) {
+            // find the most common colour around the edge = the background
+            const buckets = {};
+            border.forEach(i => { const o = i * 4, key = (d[o] >> 4) + ',' + (d[o + 1] >> 4) + ',' + (d[o + 2] >> 4); (buckets[key] = buckets[key] || []).push(i); });
+            const top = Object.values(buckets).sort((a, b) => b.length - a.length)[0];
+            const bg = [0, 1, 2].map(c => top.reduce((t, i) => t + d[i * 4 + c], 0) / top.length);
+            const dist = i => { const o = i * 4; return Math.hypot(d[o] - bg[0], d[o + 1] - bg[1], d[o + 2] - bg[2]); };
+            const share = border.filter(i => dist(i) <= 40).length / border.length;
+            if (share < 0.6) return resolve({ url: dataURL, png: false, note: "Kept the original - the background is too busy to remove cleanly (works best on plain backgrounds)." });
+            const LO = 26, HI = 56, seen = new Uint8Array(N), q = [];
+            border.forEach(i => { if (dist(i) <= HI && !seen[i]) { seen[i] = 1; q.push(i); } });
+            let removed = 0;
+            while (q.length) {
+              const i = q.pop(), o = i * 4, dd = dist(i);
+              const a = dd <= LO ? 0 : (dd - LO) / (HI - LO);   // soft edge
+              if (a === 0) removed++;
+              else for (let c = 0; c < 3; c++) d[o + c] = Math.max(0, Math.min(255, (d[o + c] - bg[c] * (1 - a)) / a));   // take the background tint out of the edge pixels
+              d[o + 3] = Math.round(d[o + 3] * a);
+              const x = i % W, y = (i / W) | 0;
+              for (const n of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1])
+                if (n >= 0 && !seen[n] && dist(n) <= HI) { seen[n] = 1; q.push(n); }
+            }
+            if (removed > N * 0.97) return resolve({ url: dataURL, png: false, note: "Kept the original - removing the background would have removed the logo too." });
+            cx.putImageData(id, 0, 0);
+            note = 'Background removed and edges trimmed. Untick the box below and upload again if you want the original.';
+          } else note = 'Already had a see-through background - empty edges trimmed.';
+          // trim the empty edges
+          const t = cx.getImageData(0, 0, W, H).data;
+          let x0 = W, y0 = H, x1 = -1, y1 = -1;
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (t[(y * W + x) * 4 + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          if (x1 < 0) return resolve({ url: dataURL, png: false, note: '' });
+          const pad = 2, out = document.createElement('canvas');
+          out.width = x1 - x0 + 1 + pad * 2; out.height = y1 - y0 + 1 + pad * 2;
+          out.getContext('2d').drawImage(cv, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1);
+          resolve({ url: out.toDataURL('image/png'), png: true, note });
+        } catch (e) { resolve({ url: dataURL, png: false, note: '' }); }
+      };
+      img.onerror = () => resolve({ url: dataURL, png: false, note: '' });
+      img.src = dataURL;
+    });
   }
 
   function render() {
@@ -909,6 +971,7 @@
     if (el.id === 'chView') { fetch('/api/challonge/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ view: el.value }) }); return; }
     if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
     if (el.id === 'eventImg') { S.eventImg = el.value; return send(true); }
+    if (el.classList && el.classList.contains('autoBg')) { S.autoBg = el.checked; document.querySelectorAll('.autoBg').forEach(c => c.checked = el.checked); return send(); }
     if (el.id === 'scHeading') { scr().heading = el.value; return send(); }
     if (el.id === 'scMessage') { scr().message = el.value; return send(); }
     if (el.id === 'scDone') { scr().doneText = el.value; return send(); }
@@ -1072,10 +1135,16 @@
     }
     const r = new FileReader();
     r.onload = async () => {
+      let data = r.result;
+      if ((uploadFor === 'teamA' || uploadFor === 'teamB') && S.autoBg !== false && /^image\//.test(f.type)) {
+        const c = await cleanLogo(data);
+        data = c.url; bgNote[uploadFor] = c.note;
+        if (c.png) upName = upName.replace(/\.[^.]+$/, '') + '.png';
+      } else if (uploadFor === 'teamA' || uploadFor === 'teamB') bgNote[uploadFor] = '';
       const isFont = String(uploadFor).startsWith('font-');
       const isMap = typeof uploadFor === 'number', isBg = uploadFor === 'bg', isSb = uploadFor === 'sbimg', isEv = uploadFor === 'evimg', isBrand = uploadFor === 'brand' || isBg || isSb || isEv;
       const res = await (await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: upName, data: r.result, dir: isFont ? 'userfonts' : isMap ? 'maps' : isBrand ? 'brand' : 'logos' }) })).json();
+        body: JSON.stringify({ name: upName, data, dir: isFont ? 'userfonts' : isMap ? 'maps' : isBrand ? 'brand' : 'logos' }) })).json();
       $('file').accept = 'image/*';
       if (res.error) return alert(res.error);
       if (isFont) {
