@@ -28,7 +28,7 @@ const DEFAULT_STATE = {
   matchupBg: PD.matchupBg || '',
   casterProfiles: PD.casterProfiles || [],
   theme: Object.assign({ accent: '#1e9bff', alpha: '#2341d3', bravo: '#c11722', glow: 100, pattern: 'grid', shape: 'clipped', scan: true, layout: 'hvm', header: true, vs: 'full', fontHead: 'Teko', fontText: 'Rajdhani' }, PD.theme || {}),
-  screen: { kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true, raised: 0, goal: 10, goalStep: 5, spinNo: 1, carry: false, showMoney: true,
+  screen: { kind: 'soon', heading: '', message: '', target: 0, doneText: '', showMatch: true, raised: 0, goal: 10, goalStep: 5, pot: 0, showPot: true, spinNo: 1, carry: false, showMoney: true,
     players: '', teamSize: 2, leftMode: 'subs', teams: [], leftover: [], showTeams: true, respinShuffle: true, teamsSeq: 0 },
   introKick: 0,
   bestOf: 5,

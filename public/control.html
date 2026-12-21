@@ -431,6 +431,10 @@
               <label class="toggle" style="margin:0"><input type="checkbox" id="spRestart"> RESTART THE COUNTDOWN AFTER A RESPIN</label>
             </div>
           </div>
+          <div class="row" style="align-items:end;margin-top:6px">
+            <div><label>Total pot (£)</label><input id="spPot" type="number" min="0" step="0.01" title="Goes up by the 'needed to respin' amount every time you press 'Respin done'. You can type here to correct it."></div>
+            <div style="flex:2"><label class="toggle" style="margin:0 0 4px"><input type="checkbox" id="spShowPot"> SHOW THE TOTAL POT ON SCREEN</label></div>
+          </div>
           <div class="row" style="margin-top:10px">
             <button class="big" style="flex:2" onclick="respinDone()">✓ Respin done - next spin</button>
             <button class="danger" style="flex:1" onclick="resetSpins()">Start spins again</button>
@@ -878,15 +882,16 @@
   function addMoney(v) { if (!v) return; const c = scr(); setScreen({ raised: Math.max(0, r2(c.raised + v)) }); }
   function respinDone() {
     const c = scr(), extra = Math.max(0, r2(c.raised - c.goal));
-    const patch = { spinNo: (parseInt(c.spinNo) || 1) + 1, goal: r2(c.goal + (Number(c.goalStep) || 0)), raised: c.carry ? extra : 0 };
+    const patch = { spinNo: (parseInt(c.spinNo) || 1) + 1, goal: r2(c.goal + (Number(c.goalStep) || 0)), raised: c.carry ? extra : 0,
+      pot: r2((Number(c.pot) || 0) + (Number(c.goal) || 0)) };   // this spin's "needed to respin" goes into the total pot
     if (c.restart && c.lastMins > 0) patch.target = Date.now() + Math.round(c.lastMins * 60000);
     if (c.respinShuffle !== false && playerList().length >= (+c.teamSize || 2) && (c.teams || []).length) Object.assign(patch, drawTeams());   // new teams on every respin
     setScreen(patch);
   }
   function resetSpins() {
     const c = scr(), first = Number(c.startGoal) > 0 ? c.startGoal : c.goal;
-    if (!confirm(`Start the spins again from Spin #1? Raised goes back to £0 and the target goes back to ${money(first)}.`)) return;
-    setScreen({ spinNo: 1, raised: 0, goal: first });
+    if (!confirm(`Start the spins again from Spin #1? Raised and the total pot go back to £0 and the target goes back to ${money(first)}.`)) return;
+    setScreen({ spinNo: 1, raised: 0, goal: first, pot: 0 });
   }
   function renderScreen() {
     const c = scr();
@@ -896,13 +901,14 @@
     if (document.activeElement !== $('scDone')) $('scDone').value = c.doneText || '';
     $('scShowMatch').checked = c.showMatch !== false;
     $('spinBox').classList.toggle('on', c.kind === 'spin');
-    for (const [id, k] of [['spRaised', 'raised'], ['spGoal', 'goal'], ['spNo', 'spinNo'], ['spStep', 'goalStep']]) if (document.activeElement !== $(id)) $(id).value = c[k];
+    for (const [id, k] of [['spRaised', 'raised'], ['spGoal', 'goal'], ['spNo', 'spinNo'], ['spStep', 'goalStep'], ['spPot', 'pot']]) if (document.activeElement !== $(id)) $(id).value = c[k] || 0;
+    $('spShowPot').checked = c.showPot !== false;
     $('spCarry').checked = !!c.carry; $('spRestart').checked = c.restart !== false;
     $('spShow').checked = c.showMoney !== false; $('spMoneyCtl').style.display = c.showMoney !== false ? '' : 'none';
     renderTeamsPanel();
     const hit = c.goal > 0 && c.raised >= c.goal;
     $('spNext').innerHTML = (hit ? '<b style="color:#5cffb0">Target reached - RESPIN! </b>' : `${money(c.goal - c.raised)} still needed. `) +
-      `After this respin the next target will be <b>${money(r2(c.goal + (Number(c.goalStep) || 0)))}</b>.`;
+      `After this respin the next target will be <b>${money(r2(c.goal + (Number(c.goalStep) || 0)))}</b> and the total pot will be <b>${money(r2((Number(c.pot) || 0) + (Number(c.goal) || 0)))}</b>.`;
     showLeft();
   }
   function setScreen(patch) { Object.assign(scr(), patch); renderScreen(); send(true); }
@@ -976,13 +982,14 @@
     if (el.id === 'scMessage') { scr().message = el.value; return send(); }
     if (el.id === 'scDone') { scr().doneText = el.value; return send(); }
     if (el.id === 'scShowMatch') { scr().showMatch = el.checked; return send(true); }
-    if (['spRaised', 'spGoal', 'spStep'].includes(el.id)) {
-      const c = scr(); c[{ spRaised: 'raised', spGoal: 'goal', spStep: 'goalStep' }[el.id]] = Math.max(0, r2(el.value));
+    if (['spRaised', 'spGoal', 'spStep', 'spPot'].includes(el.id)) {
+      const c = scr(); c[{ spRaised: 'raised', spGoal: 'goal', spStep: 'goalStep', spPot: 'pot' }[el.id]] = Math.max(0, r2(el.value));
       if (el.id === 'spGoal' && (parseInt(c.spinNo) || 1) === 1) c.startGoal = c.goal;   // remember the first target for "Start spins again"
       renderScreen(); return send();
     }
     if (el.id === 'spNo') { scr().spinNo = Math.max(1, parseInt(el.value) || 1); renderScreen(); return send(); }
     if (el.id === 'spCarry') { scr().carry = el.checked; return send(true); }
+    if (el.id === 'spShowPot') { scr().showPot = el.checked; return send(true); }
     if (el.id === 'spShow') { scr().showMoney = el.checked; renderScreen(); return send(true); }
     if (el.id === 'stNames') { scr().players = el.value; renderTeamsPanel(); return send(); }
     if (el.id === 'stLeft') { scr().leftMode = el.value; renderTeamsPanel(); return send(true); }
