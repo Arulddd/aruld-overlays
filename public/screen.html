@@ -297,7 +297,7 @@
     const t = window.THEME || DEFAULT_THEME, ls = pct(t.scLogo, 100), hs = pct(t.scHead, 100);
     const ck = (s.casterLogo || '') + '|' + (s.caster || '') + '|' + ls;
     if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, Math.round(150 * ls)); $('casterMark').style.height = Math.round(150 * ls) + 'px'; window._ck = ck; }
-    $('event').textContent = [s.event, s.subtitle].filter(Boolean).join('  ·  ');
+    $('event').innerHTML = [s.eventImg ? eventHTML(s) : esc(s.event || ''), esc(s.subtitle || '')].filter(Boolean).join('&nbsp; · &nbsp;');
     $('heading').textContent = (sc.heading || '').trim() || HEAD[kind];
     // shrink to fit on one line; a really long heading wraps onto two lines instead
     const h = $('heading'); h.style.lineHeight = ''; fitText(h, Math.round(168 * hs), Math.round(96 * hs));

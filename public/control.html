@@ -181,6 +181,8 @@
       <div><label>Event title</label><input id="event"></div>
       <div><label>Subtitle (division / week)</label><input id="subtitle"></div>
     </div>
+    <label>Event title image (optional - shows instead of the event title text, at the same size)</label>
+    <div class="row"><select id="eventImg"></select><button style="flex:none" onclick="pickEventImg()">Upload…</button></div>
     <label>Map bar position (Codcaster scorebug) - make it meet the bottom of the game's score box</label>
     <div class="row" style="align-items:center">
       <button style="flex:none" onclick="setStrip(204)">Tall score box (with "Best of" row)</button>
@@ -577,6 +579,8 @@
     $('showCastBy').checked = S.showCastBy !== false;
     $('casterLogo').innerHTML = ['<option value="">— No logo (show name) —</option>']
       .concat(brands.map(f => `<option ${f === S.casterLogo ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+    $('eventImg').innerHTML = ['<option value="">— None (use the text) —</option>']
+      .concat(brands.map(f => `<option ${f === S.eventImg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     $('matchupBg').innerHTML = ['<option value="">— Default —</option>']
       .concat(brands.map(f => `<option ${f === S.matchupBg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     renderBrand();
@@ -904,6 +908,7 @@
     if (el.id === 'chAuto') { fetch('/api/challonge/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auto: Number(el.value) }) }); return; }
     if (el.id === 'chView') { fetch('/api/challonge/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ view: el.value }) }); return; }
     if (el.id === 'matchupBg') { S.matchupBg = el.value; return send(true); }
+    if (el.id === 'eventImg') { S.eventImg = el.value; return send(true); }
     if (el.id === 'scHeading') { scr().heading = el.value; return send(); }
     if (el.id === 'scMessage') { scr().message = el.value; return send(); }
     if (el.id === 'scDone') { scr().doneText = el.value; return send(); }
@@ -1049,6 +1054,7 @@
   function pickLogo(k) { uploadFor = k; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickFont(slot) { uploadFor = 'font-' + slot; $('file').accept = '.woff2,.woff,.ttf,.otf'; $('file').value = ''; $('file').click(); }
   function pickBg() { uploadFor = 'bg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
+  function pickEventImg() { uploadFor = 'evimg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickSbImg() { uploadFor = 'sbimg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickBrand() { uploadFor = 'brand'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickMapImg(i) { uploadFor = i; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
@@ -1067,7 +1073,7 @@
     const r = new FileReader();
     r.onload = async () => {
       const isFont = String(uploadFor).startsWith('font-');
-      const isMap = typeof uploadFor === 'number', isBg = uploadFor === 'bg', isSb = uploadFor === 'sbimg', isBrand = uploadFor === 'brand' || isBg || isSb;
+      const isMap = typeof uploadFor === 'number', isBg = uploadFor === 'bg', isSb = uploadFor === 'sbimg', isEv = uploadFor === 'evimg', isBrand = uploadFor === 'brand' || isBg || isSb || isEv;
       const res = await (await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: upName, data: r.result, dir: isFont ? 'userfonts' : isMap ? 'maps' : isBrand ? 'brand' : 'logos' }) })).json();
       $('file').accept = 'image/*';
@@ -1079,6 +1085,7 @@
       } else if (isBrand) {
         brands = await (await fetch('/api/files?dir=brand')).json();
         if (isSb) { Object.assign(theme(), { sbImage: res.file, sbBg: 'image' }); setPreview('scorebug'); }
+        else if (isEv) S.eventImg = res.file;
         else if (isBg) S.matchupBg = res.file; else S.casterLogo = res.file;
       } else if (isMap) {
         mapImgs = await (await fetch('/api/files?dir=maps')).json();

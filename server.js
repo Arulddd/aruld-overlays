@@ -181,7 +181,7 @@ function installShortcuts() {
       (err, out) => resolve(err ? { error: 'Windows wouldn\'t create the shortcuts (' + err.message.split('\n')[0] + ').' } : { ok: true, where: String(out).trim().split('|') }));
   });
 }
-const CURRENT_VERSION = 13; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 14; // must match OVERLAY_VERSION in public/live.js
 // "twitch.tv/Someone", "@someone" or "someone" -> "someone" (blank if it isn't a valid Twitch name)
 function twitchLogin(v) {
   const m = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:twitch\.tv\/)?@?([a-z0-9_]{1,25})\/?$/i.exec(String(v || '').trim());
@@ -573,7 +573,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/reset' && req.method === 'POST') {
-      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, twitch: state.twitch, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug, bracket: state.bracket, bracketLink: state.bracketLink, bracketAuto: state.bracketAuto, bracketView: state.bracketView, screen: state.screen, introKick: state.introKick };
+      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, twitch: state.twitch, eventImg: state.eventImg, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug, bracket: state.bracket, bracketLink: state.bracketLink, bracketAuto: state.bracketAuto, bracketView: state.bracketView, screen: state.screen, introKick: state.introKick };
       const n = [1, 3, 5, 7].includes((state.maps || []).length) ? state.maps.length : 5;
       state = Object.assign(clone(DEFAULT_STATE), keep, { bestOf: n, maps: seriesMaps(n) });
       broadcast();

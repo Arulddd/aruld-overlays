@@ -1,7 +1,7 @@
 // Shared live-update helper for the overlays.
 // Connects to the local server and calls onState(state) on every change.
 // Bump this whenever the overlay files change
-const OVERLAY_VERSION = 13;
+const OVERLAY_VERSION = 14;
 
 function connectLive(onState) {
   let es, last = null;
@@ -38,6 +38,11 @@ function logoHTML(team, size, cls = '') {
 }
 
 // Caster's own branding: their logo if set, otherwise their name as text.
+// Event title: the uploaded image if there is one (sized to the text it replaces), otherwise the text
+function eventHTML(s) {
+  if (s.eventImg) return `<img class="evimg" src="brand/${encodeURIComponent(s.eventImg)}" alt="${esc(s.event || '')}" style="height:1.3em;width:auto;max-width:900px;object-fit:contain;vertical-align:middle;display:inline-block">`;
+  return esc(s.event || '');
+}
 function casterHTML(s, height) {
   if (s.casterLogo) return `<img class="caster-logo" src="brand/${encodeURIComponent(s.casterLogo)}" style="height:${height}px" alt="${esc(s.caster)}">`;
   return `<span class="caster-name" style="font-size:${Math.round(height * .62)}px">${esc(s.caster || 'Caster')}</span>`;

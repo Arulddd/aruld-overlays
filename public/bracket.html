@@ -162,7 +162,7 @@
     setSizes((window.THEME || {}).brCompact === true);
     const b = s.bracket;
     if (!b) {
-      $('tname').textContent = s.event || ''; $('tsub').textContent = '';
+      $('tname').innerHTML = eventHTML(s); $('tsub').textContent = '';
       $('fit').style.transform = ''; $('fit').innerHTML = '';
       $('stage').innerHTML = '<div id="fit"></div><div class="empty">Load a Challonge bracket<br>in the control panel</div>';
       return;

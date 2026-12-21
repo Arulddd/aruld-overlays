@@ -213,7 +213,7 @@
     setBackdrop(s);
     const ck = (s.casterLogo || '') + '|' + (s.caster || '');
     if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, 105); window._ck = ck; }
-    $('event').textContent = s.event || '';
+    $('event').innerHTML = eventHTML(s);
     $('subtitle').textContent = s.subtitle || '';
     $('nameA').textContent = s.teamA.name; $('nameB').textContent = s.teamB.name;
     $('tagA').textContent = s.teamA.tag || ''; $('tagB').textContent = s.teamB.tag || '';
