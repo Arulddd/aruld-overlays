@@ -707,13 +707,19 @@
       <td><b>${esc(u.name || '—')}</b>${u.id === d.me ? ' <small style="color:#5cc8ff">(you)</small>' : ''}</td><td>${twCell(u)}</td><td class="id">${esc(u.id)}</td>
       <td class="${d.latest && older(u.version, d.latest) ? 'oldv' : ''}">${esc(u.version)}</td><td>${esc(u.pack)}</td>
       <td title="${esc(u.lastSeen)}">${ago(u.lastSeen)}</td><td>${ago(u.lastCasting)}</td><td>${u.firstSeen ? new Date(u.firstSeen).toLocaleDateString('en-GB') : '—'}</td><td>${u.checkins}</td>
-      <td style="text-align:right">${u.live ? `<a class="watch" href="https://www.twitch.tv/${encodeURIComponent(u.twitch)}" target="_blank" rel="noopener">Watch</a>` : ''}</td></tr>`).join('')
+      <td style="text-align:right">${u.live ? `<a class="watch" href="https://www.twitch.tv/${encodeURIComponent(u.twitch)}" target="_blank" rel="noopener" onclick="return watchTw(this, '${esc(u.twitch)}')">Watch</a>` : ''}</td></tr>`).join('')
       || `<tr><td colspan="11" class="hint">${q ? 'No matches.' : 'No check-ins yet.'}</td></tr>`;
     $('adTwHint').innerHTML = d.twitchReady ? (d.twitchError ? `<span style="color:#ff8fa3">Twitch check: ${esc(d.twitchError)}</span>` : '')
       : 'Twitch live check isn\'t switched on yet - add your Twitch Client ID and Secret to the Google script (see the setup steps).';
     $('adUpdated').textContent = `${users.length} licence${users.length === 1 ? '' : 's'} · updated ${new Date().toLocaleTimeString('en-GB')} · refreshes every 30 seconds`;
   }
   document.addEventListener('input', e => { if (e.target.id === 'adSearch') renderAdmin(); });
+  // open Twitch in your normal browser (not inside the panel's own window)
+  function watchTw(a, ch) {
+    fetch('/api/open-twitch?c=' + encodeURIComponent(ch), { method: 'POST' })
+      .then(r => { if (!r.ok) throw 0; }).catch(() => window.open(a.href, '_blank', 'noopener'));
+    return false;
+  }
 
   // ---- Stream screen layout (order, hide, line up, sizes) ----
   const SC_ITEMS = { logo: 'Caster logo', event: 'Event + subtitle', heading: 'Heading', bar: 'Glow line', message: 'Message', count: 'Countdown', money: 'Spins money', spinteams: 'Spins teams', teams: 'Teams' };

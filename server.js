@@ -136,12 +136,26 @@ function findAppBrowser() {
   }
   return null;
 }
+// Opens a web page in the person's normal browser (used for Twitch "Watch" links, so they don't open inside the panel's window)
+function openExternal(u) {
+  const { exec } = require('child_process');
+  const cmd = process.platform === 'win32' ? `start "" "${u}"` : process.platform === 'darwin' ? `open "${u}"` : `xdg-open "${u}"`;
+  exec(cmd, () => {});
+}
 function openPanelWindow() {
   const { spawn, exec } = require('child_process');
   const u = `http://localhost:${PORT}/control.html`;
   const b = findAppBrowser();
   if (b) {
-    try { spawn(b, [`--app=${u}`, '--window-size=1440,960'], { detached: true, stdio: 'ignore', windowsHide: false }).unref(); return; } catch {}
+    // The panel gets its OWN browser profile, so it runs as a separate program with its own taskbar icon.
+    // (Sharing the normal Chrome profile meant closing the panel from the taskbar closed all of Chrome.)
+    const prof = path.join(process.env.LOCALAPPDATA || require('os').homedir(), 'Aruld Caster Control Panel', 'window');
+    try { fs.mkdirSync(prof, { recursive: true }); } catch {}
+    try {
+      spawn(b, [`--app=${u}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-sync', '--window-size=1440,960'],
+        { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+      return;
+    } catch {}
   }
   const cmd = process.platform === 'win32' ? `start "" "${u}"` : process.platform === 'darwin' ? `open "${u}"` : `xdg-open "${u}"`;
   exec(cmd, () => {});
@@ -464,6 +478,12 @@ const server = http.createServer(async (req, res) => {
     // app-mode helpers used by the launcher and tray icon - always allowed
     if (url.pathname === '/api/ping') return json(res, 200, { ok: true, app: true, platform: process.platform, installed: appInstalled() });
     if (url.pathname === '/api/open-window') { openPanelWindow(); return json(res, 200, { ok: true }); }
+    if (url.pathname === '/api/open-twitch' && req.method === 'POST') {
+      const login = twitchLogin(url.searchParams.get('c'));   // only ever a plain Twitch channel name
+      if (!login) return json(res, 400, { error: 'bad channel' });
+      openExternal('https://www.twitch.tv/' + login);
+      return json(res, 200, { ok: true });
+    }
     if (url.pathname === '/api/quit' && req.method === 'POST') {
       json(res, 200, { ok: true });
       console.log('  Stopped from the control panel.');
