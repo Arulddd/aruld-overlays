@@ -1,6 +1,6 @@
 {
-  "version": "1.9.1",
-  "notes": "Event title image: in Casting > Broadcast you can now upload an image (e.g. a league logo) to show instead of the event title text, at the same size.",
+  "version": "1.9.2",
+  "notes": "Event title image now sits side by side with the subtitle (e.g. [logo] \u00b7 DIVISION 9), sized to match the text.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -70,7 +70,7 @@
     "public/fonts/saira-condensed-latin-700-normal.woff2": "eb1cf59a1f785a890ac30d69bb59fffef3989fef4e7a2ae2367c85e861077fda",
     "public/fonts/teko-latin-500-normal.woff2": "52cf860d9a15016bfebdc24098debac767d33483676e760cc297b069b0b5808c",
     "public/fonts/teko-latin-600-normal.woff2": "29746d8e76bc6e2861e495aef21fe4fde482156e8adc97055b3790cebff9a88e",
-    "public/live.js": "ed1645e2f1efb5b896f66a9b7aa9c3843c6888e16172a88c2f5e1cce9770eb08",
+    "public/live.js": "59ea7011ec8f06d8c990a7299bc42025a9d981524b4a74ce678c458f3897583c",
     "public/maps/Coal.png": "8b3f890bdcaa600fc158796f57b968b0c0b6921348f917462bc6f965fbf31f99",
     "public/maps/Lithium.png": "f166c7ba59f3de64bd6f42b76d6bd0f5ae2257397ce7c15d0062b3a47b66a668",
     "public/maps/Lotus.png": "ccbaed42f8f9f3ae87508e8118bdbaaab970be23b0687351380d2a9b26ecb16d",
@@ -79,10 +79,10 @@
     "public/maps/Rooftops.png": "2f1f32998ad495fde7a9537e9f3330f375245dfb572cbac710fbb4221cd93463",
     "public/maps/Sentry.png": "a7cf07ef1765399a8f1e31217fb676a316e0714d7a12202b0e40d4823f572228",
     "public/maps/Silkworm.png": "fac642993a5dbc0c4eea702be50c9bbd18d62e803cabfde05e213bdb104d8d48",
-    "public/matchup.html": "58ab36c99068655e65445e95db650fbc933b01eea8b8f3834078c39350be06b8",
+    "public/matchup.html": "48fe91244521b25d92137cda30f58f1da07afa9d5665bb763d57cc67587a1913",
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
     "public/scorebug.html": "5b0761cf68abbcbaeb4f68f13f783b78883b713f01f5da521424bd6064d5b1a5",
-    "public/screen.html": "3839976b567b1771b4307c1c90788fb4462f61afb0b0758f35604a7825c89f79",
+    "public/screen.html": "1d762d919769e46590bea9ff6ab90d7f5634b385f20cf3fd383c4dea1b40ec00",
     "server.js": "691fff82aecf22eba4283aa9df035d90a5cf585db37d239056aa710ad6ea03d6"
   }
 }

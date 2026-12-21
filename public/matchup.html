@@ -39,6 +39,11 @@
   header #casterMark { height: 105px; display: flex; align-items: center; }
   header .caster-logo { filter: drop-shadow(0 0 18px rgba(var(--neon-rgb), calc(.55 * var(--gk)))); max-width: 700px; }
   .event { margin-top: 6px; font-weight: 700; font-size: 30px; letter-spacing: 10px; text-transform: uppercase; color: #fff; }
+  /* with an event image: the image and the subtitle sit side by side, the same size */
+  .event.withimg { display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 28px; letter-spacing: 8px; color: var(--neon-bright); margin-top: 10px; }
+  .event.withimg .evimg { height: 30px !important; filter: drop-shadow(0 0 10px rgba(var(--neon-rgb), calc(.4 * var(--gk)))); }
+  .event.withimg .dot { color: var(--neon-bright); opacity: .7; letter-spacing: 0; }
+  .subtitle.off { display: none; }
   .subtitle { margin-top: 0; font-weight: 600; font-size: 20px; letter-spacing: 6px; text-transform: uppercase; color: var(--neon-bright); }
 
   .versus { display: flex; justify-content: center; align-items: center; gap: 50px; }
@@ -213,7 +218,10 @@
     setBackdrop(s);
     const ck = (s.casterLogo || '') + '|' + (s.caster || '');
     if (window._ck !== ck) { $('casterMark').innerHTML = casterHTML(s, 105); window._ck = ck; }
-    $('event').innerHTML = eventHTML(s);
+    const img = !!s.eventImg;
+    $('event').classList.toggle('withimg', img);
+    $('event').innerHTML = img ? eventHTML(s) + (s.subtitle ? `<span class="dot">·</span><span>${esc(s.subtitle)}</span>` : '') : eventHTML(s);
+    $('subtitle').classList.toggle('off', img);
     $('subtitle').textContent = s.subtitle || '';
     $('nameA').textContent = s.teamA.name; $('nameB').textContent = s.teamB.name;
     $('tagA').textContent = s.teamA.tag || ''; $('tagB').textContent = s.teamB.tag || '';

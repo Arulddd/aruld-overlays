@@ -40,7 +40,7 @@ function logoHTML(team, size, cls = '') {
 // Caster's own branding: their logo if set, otherwise their name as text.
 // Event title: the uploaded image if there is one (sized to the text it replaces), otherwise the text
 function eventHTML(s) {
-  if (s.eventImg) return `<img class="evimg" src="brand/${encodeURIComponent(s.eventImg)}" alt="${esc(s.event || '')}" style="height:1.3em;width:auto;max-width:900px;object-fit:contain;vertical-align:middle;display:inline-block">`;
+  if (s.eventImg) return `<img class="evimg" src="brand/${encodeURIComponent(s.eventImg)}" alt="${esc(s.event || '')}" style="height:1.15em;width:auto;max-width:900px;object-fit:contain;vertical-align:middle;display:inline-block">`;
   return esc(s.event || '');
 }
 function casterHTML(s, height) {
