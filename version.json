@@ -1,6 +1,6 @@
 {
-  "version": "1.8.9",
-  "notes": "Fix: closing the panel app from the taskbar no longer closes your normal Chrome - the panel now runs as its own separate app. Twitch Watch buttons open in your normal browser.",
+  "version": "1.9.0",
+  "notes": "Spins screen: adds a small 'Developed by Aruld' credit under the money/timer.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -82,7 +82,7 @@
     "public/matchup.html": "ffa9d6f884b21dc7bb558703525c970bda8bbe2884f0ab7e6e8db42db1c94dcd",
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
     "public/scorebug.html": "5b0761cf68abbcbaeb4f68f13f783b78883b713f01f5da521424bd6064d5b1a5",
-    "public/screen.html": "8921b2c273e66a6d60e01b80c1d55bd0baafd5a07d930af03bb202d0208c4abb",
+    "public/screen.html": "e48980e90d9ce514c02070a2231ee2d8eb3fa9fdb46f9ea55ce6b4e5d5bb3d48",
     "server.js": "e1df2bc14f2e12c4abc6be731134c8f6e7fd154f0eecfd27747db474e2c2fda0"
   }
 }
