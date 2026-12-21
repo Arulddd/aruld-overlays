@@ -238,6 +238,23 @@ const updateBase = () => {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || /YOUR-GITHUB/i.test(repo)) return null;           // not set up yet
   return `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(PACK.branch || 'main')}`;
 };
+// GitHub keeps copies of raw files for up to 5 minutes, so a fresh upload can look "not there yet".
+// Files fetched by the exact upload (commit) ID are never stale, so we ask GitHub for the latest
+// commit first and download from that. If that lookup fails (e.g. GitHub's hourly limit), we fall
+// back to the normal address, which just means the old up-to-5-minute wait.
+async function freshBase() {
+  const base = updateBase();
+  if (!base || process.env.UPDATE_BASE_URL) return base;
+  const repo = String(PACK.updateFrom), branch = PACK.branch || 'main';
+  try {
+    const api = (process.env.GITHUB_API || 'https://api.github.com').replace(/\/$/, '');
+    const r = await fetch(`${api}/repos/${repo}/commits/${encodeURIComponent(branch)}?t=${Date.now()}`, {
+      headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'aruld-caster-panel' }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    const sha = r.ok ? (await r.text()).trim() : '';
+    if (/^[0-9a-f]{40}$/.test(sha)) return `${(process.env.RAW_HOST || 'https://raw.githubusercontent.com').replace(/\/$/, '')}/${repo}/${sha}`;
+  } catch {}
+  return base;
+}
 const newer = (a, b) => {   // is version a newer than b?
   const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -264,7 +281,7 @@ async function fetchBuf(url, limit = 20 * 1024 * 1024, tries = 3) {
 }
 const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
 async function checkForUpdate() {
-  const base = updateBase();
+  const base = await freshBase();
   updateInfo.current = readLocalVersion().version;
   updateInfo.enabled = !!base;
   if (!base) return updateInfo;
@@ -285,7 +302,7 @@ async function checkForUpdate() {
 }
 let updating = false;
 async function applyUpdate(force = false) {
-  const base = updateBase();
+  const base = await freshBase();
   if (!base) throw new Error('Updates are not set up for this copy');
   const remote = JSON.parse((await fetchBuf(base + '/version.json', 1024 * 1024)).toString('utf8'));
   if (!force && !newer(remote.version, readLocalVersion().version)) return { changed: [], version: remote.version };

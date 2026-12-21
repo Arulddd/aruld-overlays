@@ -1223,7 +1223,7 @@
       b.className = 'ubanner err'; b.innerHTML = `<span class="notes">Update failed: ${esc(e.message)} - nothing was changed.</span>`;
     }
   }
-  setInterval(() => loadUpdate(false), 5 * 60 * 1000);
+  setInterval(() => loadUpdate(false), 2 * 60 * 1000);
 
   // ---- Desktop app (shortcut + stop) ----
   async function loadAppLine() {

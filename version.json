@@ -1,6 +1,6 @@
 {
-  "version": "1.9.3",
-  "notes": "Team logos: uploading a logo now removes a plain background (white, black or any solid colour) and trims the empty edges automatically. Can be switched off under the Logo box.",
+  "version": "1.9.4",
+  "notes": "Faster updates: new versions now show up within about a minute of being uploaded (instead of up to 5), and panels check every 2 minutes.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -48,7 +48,7 @@
     "public/aruld-brand.css": "5bae43846cd1ee6c1f707f47f6ae5c52e68b90f2397b582293be76befa43999a",
     "public/bracket.html": "34baffe9e0aa0097118d970421822e0966681d7f65cc49fa887bcc1e3dacf366",
     "public/common.css": "ebea29738f38d9508f7e745fa51a7a40179c799e1b5311bdf18fe90280c93c7c",
-    "public/control.html": "6db9461c65290ec65dca95b675c5b1b55d22abedd90f8d34c43ffbc057e4b15b",
+    "public/control.html": "9164f4cb67f5b34d49b277cd5209db1bc36bce565896dcac068a628c20ceaeee",
     "public/fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "public/fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
     "public/fonts/barlow-condensed-latin-700-normal.woff2": "3787a5a419171630e6890cfa47c4da067474d005cd0ff8dc11ec090fdc3ee2b8",
@@ -83,6 +83,6 @@
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
     "public/scorebug.html": "5b0761cf68abbcbaeb4f68f13f783b78883b713f01f5da521424bd6064d5b1a5",
     "public/screen.html": "1d762d919769e46590bea9ff6ab90d7f5634b385f20cf3fd383c4dea1b40ec00",
-    "server.js": "691fff82aecf22eba4283aa9df035d90a5cf585db37d239056aa710ad6ea03d6"
+    "server.js": "04bfde9105a6f8d29051fd0634606d5f25156e213f15727f59fdcde416d7d0cf"
   }
 }
