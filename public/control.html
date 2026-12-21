@@ -46,10 +46,17 @@
   #appLine { margin-top: 6px; } #appLine a { cursor: pointer; } #appMsg { display: block; margin-top: 4px; letter-spacing: .5px; color: #9fe8ff; }
   .privnote { margin-top: 4px; font-size: 11px; letter-spacing: .5px; color: #4f6680; }
   #adminTabBtn { color: #ffd166; }
-  .adtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+  .adtiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
   .adtile { padding: 12px 14px; background: #070b12; border: 1px solid #1b2b44; }
   .adtile .n { font: 600 44px/1 'Teko', sans-serif; color: #fff; } .adtile .l { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #6f8aa6; }
   .adtile.live .n { color: #5cffb0; } .adtile.cast .n { color: #ff5c7a; } .adtile.old .n { color: #ffd166; }
+  .adtile.tw .n { color: #b98aff; }
+  .twlive { display: inline-block; margin-right: 8px; padding: 1px 6px; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #fff; background: #e91916; vertical-align: 1px; }
+  .twtitle { color: #e6f2ff; max-width: 460px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  .twch { color: #b98aff; } .twoff { color: #4f6680; }
+  a.watch { display: inline-block; padding: 5px 14px; font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #fff; background: #9146ff; text-decoration: none; white-space: nowrap; }
+  a.watch:hover { background: #a970ff; }
+  .adtable tr.twon td { background: rgba(145,70,255,.08); }
   .adlive { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .adlive .p { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #070b12; border: 1px solid #1b4a36; font-weight: 700; color: #e6f2ff; }
   .adlive .p small { color: #6f8aa6; font-weight: 600; }
@@ -197,6 +204,10 @@
         <div class="row"><select id="casterLogo"></select>
         <button style="flex:none" onclick="pickBrand()">Upload…</button>
         <div class="brandprev" id="brandPrev"></div></div></div>
+    </div>
+    <div class="row" style="margin-top:4px">
+      <div><label>Your Twitch channel (optional)</label><input id="twitch" placeholder="e.g. aruld or twitch.tv/aruld" autocomplete="off" spellcheck="false"></div>
+      <div class="hint" style="flex:1.4;align-self:flex-end;margin:0 0 8px">Sent with the panel's usage check-in so Aruld can see when you're live and your stream title. Leave it blank to keep it private.</div>
     </div>
     <label>Saved casters (click to switch)</label>
     <div class="profiles" id="profiles"></div>
@@ -374,7 +385,8 @@
     <div class="subhead">Live now <span>- panels that checked in during the last 10 minutes</span></div>
     <div id="adLive" class="adlive"></div>
     <div class="subhead">Everyone <span>- every licence that has ever checked in</span></div>
-    <div style="overflow-x:auto"><table class="adtable"><thead><tr><th></th><th>Name</th><th>Licence</th><th>Version</th><th>Pack</th><th>Last seen</th><th>Last casting</th><th>First seen</th><th>Check-ins</th></tr></thead><tbody id="adRows"></tbody></table></div>
+    <div style="overflow-x:auto"><table class="adtable"><thead><tr><th></th><th>Name</th><th>Twitch</th><th>Licence</th><th>Version</th><th>Pack</th><th>Last seen</th><th>Last casting</th><th>First seen</th><th>Check-ins</th><th></th></tr></thead><tbody id="adRows"></tbody></table></div>
+    <div class="hint" id="adTwHint" style="margin-top:8px"></div>
     <div class="hint" style="margin-top:8px">Panels check in about every 5 minutes while they're open. Older versions (before 1.8.5) don't check in, so people who haven't updated yet won't show until they do.</div>
   </section>
 
@@ -527,7 +539,7 @@
   </section>
 </div>
 
-<div class="ver"><div id="licLine"></div><div id="verLine"></div><div id="updStatus"></div><div id="appLine"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div><div class="privnote">Sends a small usage check-in every few minutes (the name on your licence key and the version only).</div></div>
+<div class="ver"><div id="licLine"></div><div id="verLine"></div><div id="updStatus"></div><div id="appLine"></div><div class="aruld-sig">ARULD'S CASTER CONTROL PANEL</div><div class="privnote">Sends a small usage check-in every few minutes (the name on your licence key, the version, and your Twitch channel if you've added one).</div></div>
 
 <input type="file" id="file" accept="image/*" style="display:none">
 
@@ -561,6 +573,7 @@
   function render() {
     $('event').value = S.event || ''; $('subtitle').value = S.subtitle || '';
     $('caster').value = S.caster || '';
+    if (document.activeElement !== $('twitch')) $('twitch').value = S.twitch || '';
     $('showCastBy').checked = S.showCastBy !== false;
     $('casterLogo').innerHTML = ['<option value="">— No logo (show name) —</option>']
       .concat(brands.map(f => `<option ${f === S.casterLogo ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
@@ -678,18 +691,26 @@
     const users = (d.users || []).slice().sort((a, b) => Date.parse(b.lastSeen || 0) - Date.parse(a.lastSeen || 0));
     const live = users.filter(u => within(u.lastSeen, 11)), casting = live.filter(u => within(u.lastCasting, 11));
     const old = users.filter(u => d.latest && older(u.version, d.latest) && within(u.lastSeen, 60 * 24 * 14));
+    const onTw = users.filter(u => u.live);
+    users.sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0));   // anyone live on Twitch goes to the top
     $('adTiles').innerHTML = [['live', live.length, 'Live now'], ['cast', casting.length, 'Casting now'], ['', users.filter(u => within(u.lastSeen, 1440)).length, 'Active today'],
-      ['', users.filter(u => within(u.lastSeen, 10080)).length, 'This week'], ['old', old.length, 'Out of date']]
+      ['', users.filter(u => within(u.lastSeen, 10080)).length, 'This week'], ['old', old.length, 'Out of date'], ['tw', d.twitchReady ? onTw.length : '–', 'Live on Twitch']]
       .map(([c, n, l]) => `<div class="adtile ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
     $('adLive').innerHTML = live.length ? live.map(u => `<div class="p"><span class="dot ${within(u.lastCasting, 11) ? 'cast' : 'on'}"></span>${esc(u.name || u.id)}
-      <small>v${esc(u.version)}${within(u.lastCasting, 11) ? ' · casting' : ''}</small></div>`).join('') : '<div class="hint" style="margin:0">Nobody else right now.</div>';
+      <small>v${esc(u.version)}${within(u.lastCasting, 11) ? ' · casting' : ''}${u.live ? ' · live on Twitch' : ''}</small></div>`).join('') : '<div class="hint" style="margin:0">Nobody else right now.</div>';
     const q = ($('adSearch').value || '').toLowerCase();
-    $('adRows').innerHTML = users.filter(u => !q || [u.name, u.id, u.version, u.pack].join(' ').toLowerCase().includes(q)).map(u => `<tr class="${u.id === d.me ? 'me' : ''}">
+    const twCell = u => !u.twitch ? '<span class="twoff">—</span>'
+      : u.live ? `<span class="twlive">LIVE</span><span class="twtitle" title="${esc(u.live.title || '')}${u.live.game ? ' · ' + esc(u.live.game) : ''}">${esc(u.live.title || '(no title)')}</span>`
+      : `<span class="twch">${esc(u.twitch)}</span> <small class="twoff">offline</small>`;
+    $('adRows').innerHTML = users.filter(u => !q || [u.name, u.id, u.version, u.pack, u.twitch, u.live && u.live.title].join(' ').toLowerCase().includes(q)).map(u => `<tr class="${u.id === d.me ? 'me' : ''} ${u.live ? 'twon' : ''}">
       <td><span class="dot ${within(u.lastCasting, 11) ? 'cast' : within(u.lastSeen, 11) ? 'on' : ''}"></span></td>
-      <td><b>${esc(u.name || '—')}</b>${u.id === d.me ? ' <small style="color:#5cc8ff">(you)</small>' : ''}</td><td class="id">${esc(u.id)}</td>
+      <td><b>${esc(u.name || '—')}</b>${u.id === d.me ? ' <small style="color:#5cc8ff">(you)</small>' : ''}</td><td>${twCell(u)}</td><td class="id">${esc(u.id)}</td>
       <td class="${d.latest && older(u.version, d.latest) ? 'oldv' : ''}">${esc(u.version)}</td><td>${esc(u.pack)}</td>
-      <td title="${esc(u.lastSeen)}">${ago(u.lastSeen)}</td><td>${ago(u.lastCasting)}</td><td>${u.firstSeen ? new Date(u.firstSeen).toLocaleDateString('en-GB') : '—'}</td><td>${u.checkins}</td></tr>`).join('')
-      || `<tr><td colspan="9" class="hint">${q ? 'No matches.' : 'No check-ins yet.'}</td></tr>`;
+      <td title="${esc(u.lastSeen)}">${ago(u.lastSeen)}</td><td>${ago(u.lastCasting)}</td><td>${u.firstSeen ? new Date(u.firstSeen).toLocaleDateString('en-GB') : '—'}</td><td>${u.checkins}</td>
+      <td style="text-align:right">${u.live ? `<a class="watch" href="https://www.twitch.tv/${encodeURIComponent(u.twitch)}" target="_blank" rel="noopener">Watch</a>` : ''}</td></tr>`).join('')
+      || `<tr><td colspan="11" class="hint">${q ? 'No matches.' : 'No check-ins yet.'}</td></tr>`;
+    $('adTwHint').innerHTML = d.twitchReady ? (d.twitchError ? `<span style="color:#ff8fa3">Twitch check: ${esc(d.twitchError)}</span>` : '')
+      : 'Twitch live check isn\'t switched on yet - add your Twitch Client ID and Secret to the Google script (see the setup steps).';
     $('adUpdated').textContent = `${users.length} licence${users.length === 1 ? '' : 's'} · updated ${new Date().toLocaleTimeString('en-GB')} · refreshes every 30 seconds`;
   }
   document.addEventListener('input', e => { if (e.target.id === 'adSearch') renderAdmin(); });
@@ -916,6 +937,7 @@
     if (el.id === 'thVs') { theme().vs = el.value; return send(true); }
     if (el.id === 'thHeader') { theme().header = el.value === 'on'; return send(true); }
     if (el.id === 'caster' || el.id === 'casterLogo') { S[el.id] = el.value; renderBrand(); return send(el.id === 'casterLogo'); }
+    if (el.id === 'twitch') { S.twitch = el.value.trim(); return send(); }
     if (el.id === 'showCastBy') { S.showCastBy = el.checked; return send(true); }
     if (el.id === 'showScorebug') { S.showScorebug = el.checked; return send(true); }
     if (el.dataset.k) {

@@ -168,12 +168,18 @@ function installShortcuts() {
   });
 }
 const CURRENT_VERSION = 13; // must match OVERLAY_VERSION in public/live.js
+// "twitch.tv/Someone", "@someone" or "someone" -> "someone" (blank if it isn't a valid Twitch name)
+function twitchLogin(v) {
+  const m = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:twitch\.tv\/)?@?([a-z0-9_]{1,25})\/?$/i.exec(String(v || '').trim());
+  return m ? m[1].toLowerCase() : '';
+}
+let checkInSoon = null;
 async function checkIn() {
   if (!CHECKIN_URL || !licensed()) return;
   const casting = [...meta.values()].some(m => m.page !== 'control' && !/preview/.test(m.page));
   try {
     await fetch(CHECKIN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'follow', signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({ id: licence.id, name: licence.name, version: readLocalVersion().version, pack: PACK.packName || '', casting }) });
+      body: JSON.stringify({ id: licence.id, name: licence.name, version: readLocalVersion().version, pack: PACK.packName || '', casting, twitch: twitchLogin(state.twitch) }) });
   } catch { /* offline or sheet unavailable - try again next time */ }
 }
 const meta = new Map();
@@ -475,8 +481,10 @@ const server = http.createServer(async (req, res) => {
       const incoming = JSON.parse(await readBody(req));
       // the bracket is owned by the server (loaded from Challonge) - the panel's copy may be out of date
       for (const k of ['bracket', 'bracketLink', 'bracketAuto', 'bracketView']) { if (k in state) incoming[k] = state[k]; else delete incoming[k]; }
+      const twitchChanged = twitchLogin(incoming.twitch) !== twitchLogin(state.twitch);
       state = incoming;
       broadcast();
+      if (twitchChanged) { clearTimeout(checkInSoon); checkInSoon = setTimeout(checkIn, 4000); }   // let Aruld's admin see the new channel straight away
       return json(res, 200, { ok: true });
     }
 
@@ -545,7 +553,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/reset' && req.method === 'POST') {
-      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug, bracket: state.bracket, bracketLink: state.bracketLink, bracketAuto: state.bracketAuto, bracketView: state.bracketView, screen: state.screen, introKick: state.introKick };
+      const keep = { event: state.event, subtitle: state.subtitle, caster: state.caster, casterLogo: state.casterLogo, showCastBy: state.showCastBy, casterProfiles: state.casterProfiles, twitch: state.twitch, matchupBg: state.matchupBg, theme: state.theme, stripY: state.stripY, showScorebug: state.showScorebug, bracket: state.bracket, bracketLink: state.bracketLink, bracketAuto: state.bracketAuto, bracketView: state.bracketView, screen: state.screen, introKick: state.introKick };
       const n = [1, 3, 5, 7].includes((state.maps || []).length) ? state.maps.length : 5;
       state = Object.assign(clone(DEFAULT_STATE), keep, { bestOf: n, maps: seriesMaps(n) });
       broadcast();

@@ -1,6 +1,6 @@
 {
-  "version": "1.8.7",
-  "notes": "Desktop app: 'Install desktop app' button now sits top right next to LIVE (Windows). Gives you a desktop icon that opens the panel as its own app - no black window, with a tray icon to stop it.",
+  "version": "1.8.8",
+  "notes": "Twitch: add your Twitch channel in Customisation > Caster branding (optional) and Aruld's admin centre shows when you're live, with your stream title and a Watch button.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -48,7 +48,7 @@
     "public/aruld-brand.css": "5bae43846cd1ee6c1f707f47f6ae5c52e68b90f2397b582293be76befa43999a",
     "public/bracket.html": "307392f2d974267a470fce465096453b35295e1a3a61986043feb6e8a8951888",
     "public/common.css": "ebea29738f38d9508f7e745fa51a7a40179c799e1b5311bdf18fe90280c93c7c",
-    "public/control.html": "7f739833efd74a1cf46d7d8ea745b8a5bff7c62c861f20ba4fd93d56e3e9c384",
+    "public/control.html": "69a72f55d6d27b78601e98be470d21e67d1214aa574ea9c9ecefd0daea2352a3",
     "public/fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "public/fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
     "public/fonts/barlow-condensed-latin-700-normal.woff2": "3787a5a419171630e6890cfa47c4da067474d005cd0ff8dc11ec090fdc3ee2b8",
@@ -83,6 +83,6 @@
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
     "public/scorebug.html": "5b0761cf68abbcbaeb4f68f13f783b78883b713f01f5da521424bd6064d5b1a5",
     "public/screen.html": "8921b2c273e66a6d60e01b80c1d55bd0baafd5a07d930af03bb202d0208c4abb",
-    "server.js": "e8754cba07e0367d5ef00e8d7ff0b8de1b6d75482dd09b897949c57651b0cdb8"
+    "server.js": "8f965e036ca00d345837862530b043af3fe5452311268ac5d6f998a4712853dd"
   }
 }
