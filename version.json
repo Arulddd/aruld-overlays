@@ -1,6 +1,6 @@
 {
-  "version": "1.9.9",
-  "notes": "Desktop app: the panel window now opens maximised, its title bar blends into the panel (dark, like a proper app) and the scrollbars are dark.",
+  "version": "1.9.10",
+  "notes": "Fix: the panel app window now really opens maximised (the browser was remembering the old window size).",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -48,7 +48,7 @@
     "public/aruld-brand.css": "5bae43846cd1ee6c1f707f47f6ae5c52e68b90f2397b582293be76befa43999a",
     "public/bracket.html": "34baffe9e0aa0097118d970421822e0966681d7f65cc49fa887bcc1e3dacf366",
     "public/common.css": "ebea29738f38d9508f7e745fa51a7a40179c799e1b5311bdf18fe90280c93c7c",
-    "public/control.html": "cb803e4236aec61709da197dec1bcedfbe5175c846824e70651979a77cfd369d",
+    "public/control.html": "c083556f631a88873f7fc4c18d8b3719874f9a18aca440024a4aa7c0fbce70f6",
     "public/fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "public/fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
     "public/fonts/barlow-condensed-latin-700-normal.woff2": "3787a5a419171630e6890cfa47c4da067474d005cd0ff8dc11ec090fdc3ee2b8",
@@ -83,6 +83,6 @@
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
     "public/scorebug.html": "5b0761cf68abbcbaeb4f68f13f783b78883b713f01f5da521424bd6064d5b1a5",
     "public/screen.html": "cc091410be3d20394bf41af4b6e1260565d2f5b3400690d9bf62d12e26fe2d45",
-    "server.js": "461392419cd06fa9db06f5c059cb440be211d702114aea0702fdd0a687ac87ec"
+    "server.js": "3b4b494e6540d8c67fbe83c4e933fc2f622fa1fae2332e24192189245267e1ba"
   }
 }

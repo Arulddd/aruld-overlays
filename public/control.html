@@ -1334,6 +1334,15 @@
   }
   setInterval(() => loadUpdate(false), 2 * 60 * 1000);
 
+  // ---- Desktop app: fill the screen when the panel opens as its own app window ----
+  // (app windows have no toolbar; normal browser tabs and OBS docks are left alone)
+  try {
+    if (window.toolbar && window.toolbar.visible === false && !sessionStorage.getItem('aruldSized') && window.outerWidth < screen.availWidth - 40) {
+      sessionStorage.setItem('aruldSized', '1');
+      window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight);
+    }
+  } catch (e) {}
+
   // ---- Desktop app (shortcut + stop) ----
   async function loadAppLine() {
     try {

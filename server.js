@@ -151,6 +151,12 @@ function openPanelWindow() {
     // (Sharing the normal Chrome profile meant closing the panel from the taskbar closed all of Chrome.)
     const prof = path.join(process.env.LOCALAPPDATA || require('os').homedir(), 'Aruld Caster Control Panel', 'window');
     try { fs.mkdirSync(prof, { recursive: true }); } catch {}
+    // The browser remembers the window's last size and that beats --start-maximized, so mark the remembered size as maximised
+    try {
+      const pf = path.join(prof, 'Default', 'Preferences'), p = JSON.parse(fs.readFileSync(pf, 'utf8'));
+      const wp = p.browser && p.browser.app_window_placement;
+      if (wp && typeof wp === 'object') { for (const k of Object.keys(wp)) if (wp[k] && typeof wp[k] === 'object') wp[k].maximized = true; fs.writeFileSync(pf, JSON.stringify(p)); }
+    } catch {}
     try {
       spawn(b, [`--app=${u}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-sync', '--start-maximized', '--window-size=1440,960'],
         { detached: true, stdio: 'ignore', windowsHide: false }).unref();
