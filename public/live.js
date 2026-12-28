@@ -33,10 +33,27 @@ function connectLive(onState) {
       if (window._bootId && window._bootId !== e.data) location.reload();
       window._bootId = e.data;
     });
-    es.onmessage = e => { try { const st = JSON.parse(e.data); last = st; applyTheme(st.theme); onState(st); } catch (err) { console.error(err); } };
+    es.onmessage = e => { try { const st = JSON.parse(e.data); last = st; applyTheme(st.theme); onState(st); } catch (err) { console.error(err); reportIssue('Page error: ' + err.message); } };
+    es.addEventListener('diag', () => sendDiag(last));
     es.onerror = () => { es.close(); setTimeout(open, 2000); };
   }
   open();
+}
+
+// "Diagnose overlays" (control panel): report what this page can actually see and draw
+function sendDiag(s) {
+  const page = (location.pathname.split('/').pop() || 'page').replace('.html', '') + (/[?&]preview=1/.test(location.search) ? '-preview' : '');
+  const hidden = el => { const why = []; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const c = getComputedStyle(e);
+    if (c.display === 'none') why.push((e.id || e.className || e.tagName) + ': display none'); if (c.visibility === 'hidden') why.push((e.id || e.className || e.tagName) + ': visibility hidden');
+    if (parseFloat(c.opacity) < .05) why.push((e.id || e.className || e.tagName) + ': opacity ' + c.opacity); } return why.join('; '); };
+  const box = el => { const r = el.getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); };
+  const imgs = [...document.images].map(i => ({ src: decodeURIComponent(i.getAttribute('src') || '').slice(0, 120), loaded: i.complete, natural: i.naturalWidth + 'x' + i.naturalHeight,
+    box: box(i), hidden: hidden(i), filter: getComputedStyle(i).filter }));
+  const bg = document.getElementById('bgimg');
+  const out = { page, size: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, visible: document.visibilityState, bodyClass: document.body.className,
+    state: s ? { casterLogo: s.casterLogo || '', matchupBg: s.matchupBg || '', eventImg: s.eventImg || '', caster: s.caster || '' } : 'no state yet',
+    images: imgs, background: bg ? { css: getComputedStyle(bg).backgroundImage.slice(0, 160), box: box(bg), hidden: hidden(bg), filter: getComputedStyle(bg).filter } : 'none' };
+  fetch('/api/diag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(out) }).catch(() => {});
 }
 
 function seriesScore(s) {

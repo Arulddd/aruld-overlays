@@ -223,6 +223,7 @@ async function checkIn() {
   } catch { /* offline or sheet unavailable - try again next time */ }
 }
 const meta = new Map();
+let diagResults = [];   // "Diagnose overlays": what each overlay page reports it can see
 const overlayIssues = [];   // problems the overlay pages report (an image that won't load, a page error) - shown in the panel
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
@@ -571,6 +572,16 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return json(res, 200, { enabled: true, error: 'Couldn\'t reach the check-in sheet (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ').' }); }
     }
 
+    if (url.pathname === '/api/diag' && req.method === 'POST' && url.searchParams.get('start')) {
+      diagResults = [];
+      for (const [r, m] of meta) if (m.page !== 'control') r.write(`event: diag\ndata: ${Date.now()}\n\n`);
+      return json(res, 200, { ok: true, asked: [...meta.values()].filter(m => m.page !== 'control').length });
+    }
+    if (url.pathname === '/api/diag' && req.method === 'POST') {
+      try { const b = JSON.parse(await readBody(req, 200000)); b.ua = req.headers['user-agent'] || ''; b.obs = /OBS/i.test(b.ua); if (diagResults.length < 30) diagResults.push(b); } catch {}
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/diag' && req.method === 'GET') return json(res, 200, { results: diagResults });
     if (url.pathname === '/api/overlay-issue' && req.method === 'POST') {
       try {
         const b = JSON.parse(await readBody(req, 4096)), ua = req.headers['user-agent'] || '';

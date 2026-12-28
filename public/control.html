@@ -205,6 +205,7 @@
 </div>
 <div id="updateBanner" class="ubanner" style="display:none"></div>
 <div id="overlayStatus" class="ostatus">Checking overlays…</div>
+<div id="diagBox" class="ostatus" style="display:none"></div>
 <nav class="tabs" id="tabs">
   <button data-go="casting" onclick="showTab('casting')">Casting</button>
   <button data-go="tournament" onclick="showTab('tournament')">Tournament</button>
@@ -1292,10 +1293,22 @@
       const iss = (r.issues || []).map(x => `<br><span class="bad">⚠ ${esc(names[x.page] || x.page)}${x.obs ? ' in OBS' + (x.chrome ? ' (browser v' + x.chrome + ')' : '') : ''}: ${esc(x.msg)}</span>`).join('');
       $('overlayStatus').innerHTML = 'Overlays: ' + parts.join(' &nbsp;·&nbsp; ') + (old
         ? '<br><span class="bad">Fix: in OBS double-click that source → click "Refresh cache of current page" → OK.</span>' : '')
-        + (iss ? iss + ' <a onclick="fetch(\'/api/clients?clearIssues=1\')" style="cursor:pointer">clear</a>' : '');
+        + (iss ? iss + ' <a onclick="fetch(\'/api/clients?clearIssues=1\')" style="cursor:pointer">clear</a>' : '')
+        + ' &nbsp;<a onclick="runDiag()" style="cursor:pointer;color:#7fb6e6" title="Asks every open overlay (including the ones in OBS) to report what it can see">diagnose overlays</a>';
     } catch { /* server restarting */ }
   }
   setInterval(checkOverlays, 2000);
+  async function runDiag() {
+    const box = $('diagBox'); box.style.display = ''; box.textContent = 'Asking the overlays…';
+    try {
+      const a = await (await fetch('/api/diag?start=1', { method: 'POST' })).json();
+      await new Promise(r => setTimeout(r, 2500));
+      const d = await (await fetch('/api/diag')).json();
+      const txt = d.results.map(r => JSON.stringify(Object.assign({ where: r.obs ? 'OBS' : 'browser' }, r, { ua: undefined, obs: undefined }), null, 1)).join('\n\n') || 'No overlays answered.';
+      box.innerHTML = `<b>Overlay report</b> (${d.results.length} of ${a.asked} answered) - <a style="cursor:pointer" onclick="navigator.clipboard.writeText(document.getElementById('diagTxt').value).then(()=>this.textContent='copied!')">copy</a> · <a style="cursor:pointer" onclick="this.closest('#diagBox').style.display='none'">close</a>
+        <textarea id="diagTxt" readonly style="width:100%;height:260px;margin-top:6px;font:12px monospace;background:#03060b;color:#bfe3ff;border:1px solid #1b2b44">${esc(txt)}</textarea>`;
+    } catch (e) { box.textContent = 'Could not run the report: ' + e.message; }
+  }
 
   // ---- Updates ----
   async function loadUpdate(check) {
