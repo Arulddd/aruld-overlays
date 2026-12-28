@@ -455,6 +455,20 @@
             <button class="big" style="flex:2" onclick="randomiseTeams()">🎲 Randomise teams</button>
             <button class="danger" style="flex:1" onclick="clearTeams()">Clear teams</button>
           </div>
+          <div class="row" style="align-items:end;margin-top:8px">
+            <div><label>Team reveal animation</label><select id="stAnim">
+              <option value="slot">Slot machine (names spin, then land)</option>
+              <option value="decode">Decode (scrambled letters lock in)</option>
+              <option value="deal">Deal (names dealt out one by one)</option>
+              <option value="flip">Card flip</option>
+              <option value="drop">Drop in</option>
+              <option value="pop">Pop</option>
+              <option value="slide">Slide in</option>
+              <option value="fade">Fade up</option>
+              <option value="none">None (just show them)</option></select></div>
+            <div style="flex:none;width:130px"><label>Speed</label><select id="stAnimSpeed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></div>
+            <button style="flex:none" onclick="replayTeams()" title="Plays the animation again on the screen, with the same teams">▶ Preview</button>
+          </div>
           <label class="toggle" style="margin-top:8px"><input type="checkbox" id="stShow"> SHOW THE TEAMS ON THE SPINS SCREEN</label>
           <label class="toggle" style="margin:2px 0 0"><input type="checkbox" id="stOnRespin"> RE-RANDOMISE THE TEAMS WHEN I PRESS "RESPIN DONE"</label>
           <div id="stResult" class="stresult"></div>
@@ -870,6 +884,7 @@
     const c = scr(), n = playerList().length, size = +c.teamSize || 2;
     document.querySelectorAll('#stSizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === size));
     if (document.activeElement !== $('stNames')) $('stNames').value = c.players || '';
+    $('stAnim').value = c.teamAnim || 'slot'; $('stAnimSpeed').value = c.teamAnimSpeed || 'normal';
     $('stLeft').value = c.leftMode || 'subs'; $('stShow').checked = c.showTeams !== false; $('stOnRespin').checked = c.respinShuffle !== false;
     const left = n % size;
     $('stCount').textContent = n ? `- ${n} names = ${Math.floor(n / size)} teams of ${size}${left ? ` + ${left} ${c.leftMode === 'small' ? 'in a smaller team' : 'not placed'}` : ''}` : '';
@@ -880,6 +895,11 @@
   const money = v => '£' + (Math.round((Number(v) || 0) * 100) / 100).toFixed((Number(v) || 0) % 1 ? 2 : 0);
   const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
   function addMoney(v) { if (!v) return; const c = scr(); setScreen({ raised: Math.max(0, r2(c.raised + v)) }); }
+  function replayTeams() {
+    const c = scr();
+    if (!(c.teams || []).length) return alert('Randomise some teams first.');
+    setScreen({ teamsSeq: (c.teamsSeq || 0) + 1 });   // same teams, plays the reveal again
+  }
   function respinDone() {
     const c = scr(), extra = Math.max(0, r2(c.raised - c.goal));
     const patch = { spinNo: (parseInt(c.spinNo) || 1) + 1, goal: r2(c.goal + (Number(c.goalStep) || 0)), raised: c.carry ? extra : 0,
@@ -994,6 +1014,8 @@
     if (el.id === 'stNames') { scr().players = el.value; renderTeamsPanel(); return send(); }
     if (el.id === 'stLeft') { scr().leftMode = el.value; renderTeamsPanel(); return send(true); }
     if (el.id === 'stShow') { scr().showTeams = el.checked; return send(true); }
+    if (el.id === 'stAnim') { scr().teamAnim = el.value; return send(true); }
+    if (el.id === 'stAnimSpeed') { scr().teamAnimSpeed = el.value; return send(true); }
     if (el.id === 'stOnRespin') { scr().respinShuffle = el.checked; return send(true); }
     if (el.id === 'spRestart') { scr().restart = el.checked; return send(true); }
     if (el.id === 'sbImage') { theme().sbImage = el.value; setPreview('scorebug'); return send(true); }

@@ -129,6 +129,20 @@
   .stcard .pl.spin { color: var(--neon-bright); filter: blur(.6px); }
   .stcard.land { animation: land .5s cubic-bezier(.2,.8,.2,1); }
   @keyframes land { 0% { transform: scale(1.12); box-shadow: 0 0 40px var(--neon); } }
+  /* team reveal animations (chosen in the panel) */
+  .stcard.a-flip { animation: stFlip var(--t, .7s) cubic-bezier(.2,.8,.2,1) var(--d, 0s) both; }
+  @keyframes stFlip { 0% { opacity: 0; transform: perspective(900px) rotateY(-92deg); } 60% { opacity: 1; transform: perspective(900px) rotateY(14deg); box-shadow: 0 0 40px var(--neon); } 100% { transform: none; } }
+  .stcard.a-drop { animation: stDrop var(--t, .8s) cubic-bezier(.3,1.4,.5,1) var(--d, 0s) both; }
+  @keyframes stDrop { 0% { opacity: 0; transform: translateY(-520px); } 55% { opacity: 1; } 100% { transform: none; } }
+  .stcard.a-pop { animation: stPop var(--t, .6s) cubic-bezier(.2,1.6,.4,1) var(--d, 0s) both; }
+  @keyframes stPop { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.12); box-shadow: 0 0 46px var(--neon); } 100% { transform: none; } }
+  .stcard.a-fade { animation: stFade var(--t, .8s) ease-out var(--d, 0s) both; }
+  @keyframes stFade { 0% { opacity: 0; transform: translateY(40px); } 100% { opacity: 1; transform: none; } }
+  .stcard.a-slide { animation: stSlide var(--t, .7s) cubic-bezier(.2,.9,.2,1) var(--d, 0s) both; }
+  @keyframes stSlide { 0% { opacity: 0; transform: translateX(260px) skewX(-12deg); } 70% { opacity: 1; transform: translateX(-12px) skewX(2deg); } 100% { transform: none; } }
+  .stcard .pl.a-deal { animation: stDeal var(--t, .45s) cubic-bezier(.2,1.4,.4,1) var(--d, 0s) both; }
+  @keyframes stDeal { 0% { opacity: 0; transform: translateY(-30px) scale(1.4); color: var(--neon-bright); } 100% { opacity: 1; transform: none; } }
+  .stcard .pl.dec { color: var(--neon-bright); }
 
   .next { margin-top: 46px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .next.off { display: none; }
@@ -236,7 +250,7 @@
   setInterval(tick, 250);
 
   // ---- Spins: randomised teams (with a slot-machine shuffle when they're re-drawn) ----
-  let stSeq = null, stTimer = null;
+  let stSeq = null, stTimer = null, stBusyUntil = 0;
   function cardsHTML(teams, left, names) {
     const card = (label, list, cls) => `<div class="stcard ${cls || ''}"><div class="th">${esc(label)}</div>${list.map(n => `<div class="pl">${esc(n)}</div>`).join('')}</div>`;
     return teams.map((tm, i) => card('Team ' + (i + 1), tm)).join('') + (left.length ? card('Not placed', left, 'lo') : '');
@@ -248,12 +262,46 @@
     box.classList.toggle('off', !on);
     if (!on) { stSeq = sc.teamsSeq || 0; return; }
     const seq = sc.teamsSeq || 0, grid = $('stGrid');
-    if (stSeq === null || seq === stSeq) { if (!stTimer) grid.innerHTML = cardsHTML(teams, left); stSeq = seq; return; }
-    // a new draw: names spin for a moment, then each team lands in turn
-    stSeq = seq; clearInterval(stTimer);
+    if (stSeq === null || seq === stSeq) { if (!stTimer && Date.now() > stBusyUntil) grid.innerHTML = cardsHTML(teams, left); stSeq = seq; return; }
+    // a new draw: play the chosen reveal animation
+    stSeq = seq; clearInterval(stTimer); stTimer = null;
     grid.innerHTML = cardsHTML(teams, left);
     const all = teams.flat().concat(left), slots = [...grid.querySelectorAll('.pl')], cards = [...grid.querySelectorAll('.stcard')];
-    const t0 = Date.now(), per = Math.max(90, Math.min(260, 2400 / Math.max(1, cards.length))), spinFor = 1100;
+    const f = { slow: 1.6, normal: 1, fast: .55 }[sc.teamAnimSpeed] || 1;
+    const anim = sc.teamAnim || 'slot';
+    const t0 = Date.now(), per = Math.max(90, Math.min(260, 2400 / Math.max(1, cards.length))) * f, spinFor = 1100 * f;
+    if (anim === 'none') return;
+    if (['flip', 'drop', 'pop', 'fade', 'slide'].includes(anim)) {   // whole cards arrive one after another
+      const dur = { flip: .7, drop: .8, pop: .6, fade: .8, slide: .7 }[anim] * f;
+      cards.forEach((c, i) => { c.style.setProperty('--d', (i * per / 1000).toFixed(3) + 's'); c.style.setProperty('--t', dur + 's'); c.classList.add('a-' + anim); });
+      stBusyUntil = t0 + cards.length * per + dur * 1000 + 100;
+      return;
+    }
+    if (anim === 'deal') {   // names dealt out one at a time, round the teams like a pack of cards
+      const most = Math.max(...cards.map(c => c.querySelectorAll('.pl').length)), total = slots.length;
+      const step = Math.max(35, Math.min(160, 3200 / Math.max(1, total))) * f;
+      cards.forEach((c, ci) => c.querySelectorAll('.pl').forEach((p, k) => {
+        p.style.setProperty('--d', ((k * cards.length + ci) * step / 1000).toFixed(3) + 's'); p.style.setProperty('--t', (.45 * f) + 's'); p.classList.add('a-deal');
+      }));
+      stBusyUntil = t0 + most * cards.length * step + 600 * f;
+      return;
+    }
+    if (anim === 'decode') {   // scrambled letters lock into each name, team by team
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$', dur = 900 * f;
+      const items = []; cards.forEach((c, ci) => c.querySelectorAll('.pl').forEach(p => items.push({ p, txt: p.textContent, start: ci * per * .8 })));
+      const end = Math.max(...items.map(i => i.start)) + dur;
+      stTimer = setInterval(() => {
+        const el = Date.now() - t0;
+        items.forEach(it => {
+          const k = Math.max(0, Math.min(1, (el - it.start) / dur)), keep = Math.floor(it.txt.length * k);
+          it.p.textContent = it.txt.slice(0, keep) + [...it.txt.slice(keep)].map(ch => ch === ' ' || ch === '-' ? ch : chars[Math.floor(Math.random() * chars.length)]).join('');
+          it.p.classList.toggle('dec', k < 1);
+        });
+        if (el > end) { clearInterval(stTimer); stTimer = null; items.forEach(it => { it.p.textContent = it.txt; it.p.classList.remove('dec'); }); }
+      }, 45);
+      return;
+    }
+    // 'slot' (the original): names spin for a moment, then each team lands in turn
     let landed = 0;
     stTimer = setInterval(() => {
       const el = Date.now() - t0, shouldLand = Math.min(cards.length, Math.max(0, Math.floor((el - spinFor) / per) + 1));
