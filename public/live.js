@@ -1,7 +1,25 @@
 // Shared live-update helper for the overlays.
 // Connects to the local server and calls onState(state) on every change.
 // Bump this whenever the overlay files change
-const OVERLAY_VERSION = 14;
+const OVERLAY_VERSION = 15;
+
+// Problem reports: if an image won't load or the page hits an error (e.g. inside OBS's built-in browser),
+// tell the server so the control panel can show exactly what went wrong.
+const reportIssue = (() => {
+  const sent = new Set();
+  const page = (location.pathname.split('/').pop() || 'page').replace('.html', '') + (/[?&]preview=1/.test(location.search) ? '-preview' : '');
+  return msg => {
+    msg = String(msg || '').slice(0, 300);
+    if (!msg || sent.has(msg) || sent.size > 20) return; sent.add(msg);
+    try { fetch('/api/overlay-issue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page, msg }) }).catch(() => {}); } catch (e) {}
+  };
+})();
+window.addEventListener('error', e => {
+  const t = e.target;
+  if (t && t !== window && t.tagName === 'IMG') reportIssue('Image would not load: ' + decodeURIComponent(String(t.currentSrc || t.src || '').replace(location.origin, '')));
+  else if (e.message) reportIssue('Page error: ' + e.message + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : ''));
+}, true);
+window.addEventListener('unhandledrejection', e => reportIssue('Page error: ' + ((e.reason && e.reason.message) || e.reason)));
 
 function connectLive(onState) {
   let es, last = null;
@@ -165,7 +183,10 @@ function setBackdrop(s) {
     document.head.appendChild(st);
   }
   const bg = s.matchupBg || '';
-  if (img.dataset.src !== bg) { img.dataset.src = bg; img.style.backgroundImage = bg ? `url("brand/${encodeURIComponent(bg)}")` : ''; }
+  if (img.dataset.src !== bg) {
+    img.dataset.src = bg; img.style.backgroundImage = bg ? `url("brand/${encodeURIComponent(bg)}")` : '';
+    if (bg) { const t = new Image(); t.onerror = () => reportIssue('Background image would not load: /brand/' + bg); t.src = 'brand/' + encodeURIComponent(bg); }
+  }
   document.body.classList.toggle('custom-bg', !!bg);
   img.style.filter = Number(t.bgBlur) > 0 ? `blur(${Math.min(30, Number(t.bgBlur))}px)` : '';
   document.getElementById('bgdim').style.opacity = String(Math.max(0, Math.min(.9, (Number(t.bgDim) || 0) / 100)));

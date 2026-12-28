@@ -207,7 +207,7 @@ function installShortcuts() {
       (err, out) => resolve(err ? { error: 'Windows wouldn\'t create the shortcuts (' + err.message.split('\n')[0] + ').' } : { ok: true, where: String(out).trim().split('|') }));
   });
 }
-const CURRENT_VERSION = 14; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 15; // must match OVERLAY_VERSION in public/live.js
 // "twitch.tv/Someone", "@someone" or "someone" -> "someone" (blank if it isn't a valid Twitch name)
 function twitchLogin(v) {
   const m = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:twitch\.tv\/)?@?([a-z0-9_]{1,25})\/?$/i.exec(String(v || '').trim());
@@ -223,6 +223,7 @@ async function checkIn() {
   } catch { /* offline or sheet unavailable - try again next time */ }
 }
 const meta = new Map();
+const overlayIssues = [];   // problems the overlay pages report (an image that won't load, a page error) - shown in the panel
 function broadcast() {
   if (!licensed()) { fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {}); return; }
   const msg = `data: ${JSON.stringify(state)}\n\n`;
@@ -570,11 +571,25 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return json(res, 200, { enabled: true, error: 'Couldn\'t reach the check-in sheet (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ').' }); }
     }
 
+    if (url.pathname === '/api/overlay-issue' && req.method === 'POST') {
+      try {
+        const b = JSON.parse(await readBody(req, 4096)), ua = req.headers['user-agent'] || '';
+        const page = String(b.page || '').slice(0, 40), msg = String(b.msg || '').slice(0, 300);
+        if (msg && !/preview/.test(page)) {
+          const i = overlayIssues.findIndex(x => x.page === page && x.msg === msg); if (i >= 0) overlayIssues.splice(i, 1);
+          overlayIssues.push({ page, msg, obs: /OBS/i.test(ua), chrome: (/Chrome\/(\d+)/.exec(ua) || [])[1] || '', at: Date.now() });
+          while (overlayIssues.length > 12) overlayIssues.shift();
+          console.log(`  Overlay problem (${page}${/OBS/i.test(ua) ? ' in OBS' : ''}): ${msg}`);
+        }
+      } catch {}
+      return json(res, 200, { ok: true });
+    }
     if (url.pathname === '/api/clients') {
       const list = [...meta.values()].filter(m => m.page !== 'control' && !/preview/.test(m.page)).map(m => ({
-        page: m.page, upToDate: m.v === CURRENT_VERSION, obs: /OBS/i.test(m.ua)
+        page: m.page, upToDate: m.v === CURRENT_VERSION, obs: /OBS/i.test(m.ua), chrome: (/Chrome\/(\d+)/.exec(m.ua) || [])[1] || ''
       }));
-      return json(res, 200, { version: CURRENT_VERSION, overlays: list });
+      if (url.searchParams.get('clearIssues')) overlayIssues.length = 0;
+      return json(res, 200, { version: CURRENT_VERSION, overlays: list, issues: overlayIssues.filter(x => Date.now() - x.at < 30 * 60 * 1000) });
     }
 
     if (url.pathname === '/api/update' && req.method === 'GET') {

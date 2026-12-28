@@ -1286,11 +1286,13 @@
         return;
       }
       const parts = r.overlays.map(o => o.upToDate
-        ? `<span class="ok">✓ ${names[o.page] || o.page}${o.obs ? ' (OBS)' : ''}</span>`
+        ? `<span class="ok">✓ ${names[o.page] || o.page}${o.obs ? ' (OBS' + (o.chrome ? ', browser v' + o.chrome : '') + ')' : ''}</span>`
         : `<span class="bad">⚠ ${names[o.page] || 'An overlay'}${o.obs ? ' in OBS' : ''} is an OLD version</span>`);
       const old = r.overlays.some(o => !o.upToDate);
+      const iss = (r.issues || []).map(x => `<br><span class="bad">⚠ ${esc(names[x.page] || x.page)}${x.obs ? ' in OBS' + (x.chrome ? ' (browser v' + x.chrome + ')' : '') : ''}: ${esc(x.msg)}</span>`).join('');
       $('overlayStatus').innerHTML = 'Overlays: ' + parts.join(' &nbsp;·&nbsp; ') + (old
-        ? '<br><span class="bad">Fix: in OBS double-click that source → click "Refresh cache of current page" → OK.</span>' : '');
+        ? '<br><span class="bad">Fix: in OBS double-click that source → click "Refresh cache of current page" → OK.</span>' : '')
+        + (iss ? iss + ' <a onclick="fetch(\'/api/clients?clearIssues=1\')" style="cursor:pointer">clear</a>' : '');
     } catch { /* server restarting */ }
   }
   setInterval(checkOverlays, 2000);
