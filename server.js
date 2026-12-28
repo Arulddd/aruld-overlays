@@ -152,7 +152,7 @@ function openPanelWindow() {
     const prof = path.join(process.env.LOCALAPPDATA || require('os').homedir(), 'Aruld Caster Control Panel', 'window');
     try { fs.mkdirSync(prof, { recursive: true }); } catch {}
     try {
-      spawn(b, [`--app=${u}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-sync', '--window-size=1440,960'],
+      spawn(b, [`--app=${u}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-sync', '--start-maximized', '--window-size=1440,960'],
         { detached: true, stdio: 'ignore', windowsHide: false }).unref();
       return;
     } catch {}
