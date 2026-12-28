@@ -142,6 +142,25 @@ function openExternal(u) {
   const cmd = process.platform === 'win32' ? `start "" "${u}"` : process.platform === 'darwin' ? `open "${u}"` : `xdg-open "${u}"`;
   exec(cmd, () => {});
 }
+// Windows: once the panel's app window appears, have Windows itself maximise it and bring it to the front.
+// (Chrome/Edge remember the old window size and ignore "open maximised", so we don't rely on them.)
+// The panel window is found by its exact title - a normal browser window adds " - Google Chrome" etc., so it's never touched.
+function maximisePanelWindow() {
+  if (process.platform !== 'win32') return;
+  const ps = `Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class AruldWin { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }
+"@
+for ($i = 0; $i -lt 60; $i++) {
+  $p = Get-Process chrome, msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq "Aruld's Caster Control Panel" } | Select-Object -First 1
+  if ($p) { [AruldWin]::ShowWindow($p.MainWindowHandle, 3) | Out-Null; [AruldWin]::SetForegroundWindow($p.MainWindowHandle) | Out-Null; exit }
+  Start-Sleep -Milliseconds 250
+}`;
+  try {
+    require('child_process').execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')],
+      { windowsHide: true, timeout: 30000 }, () => {});
+  } catch {}
+}
 function openPanelWindow() {
   const { spawn, exec } = require('child_process');
   const u = `http://localhost:${PORT}/control.html`;
@@ -160,6 +179,7 @@ function openPanelWindow() {
     try {
       spawn(b, [`--app=${u}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-sync', '--start-maximized', '--window-size=1440,960'],
         { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+      maximisePanelWindow();
       return;
     } catch {}
   }

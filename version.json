@@ -1,6 +1,6 @@
 {
-  "version": "1.9.10",
-  "notes": "Fix: the panel app window now really opens maximised (the browser was remembering the old window size).",
+  "version": "1.9.11",
+  "notes": "Fix: Windows now maximises the panel window itself when it opens (Chrome was ignoring the request).",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -83,6 +83,6 @@
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
     "public/scorebug.html": "5b0761cf68abbcbaeb4f68f13f783b78883b713f01f5da521424bd6064d5b1a5",
     "public/screen.html": "cc091410be3d20394bf41af4b6e1260565d2f5b3400690d9bf62d12e26fe2d45",
-    "server.js": "3b4b494e6540d8c67fbe83c4e933fc2f622fa1fae2332e24192189245267e1ba"
+    "server.js": "589ea467d232af029cda4fa6f33e65eb97e48c3f4a59ce301f9e3961ffed7b8f"
   }
 }
