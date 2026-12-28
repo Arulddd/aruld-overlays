@@ -50,6 +50,11 @@
   .obsdot.on { background: #2ee67a; box-shadow: 0 0 10px #2ee67a; } .obsdot.wait { background: #ffb020; box-shadow: 0 0 10px #ffb020; } .obsdot.bad { background: #ff3b5c; box-shadow: 0 0 10px #ff3b5c; }
   .obsconn.min .row, .obsconn.min #obsHelp, .obsconn.min .toggle { display: none; }
   .obsmain { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 22px; margin-top: 8px; }
+  .obskinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .obskinds button { min-height: 58px; padding: 8px; font-size: 15px; letter-spacing: 1px; background: #0b1424; border: 1px solid #22385a; color: #cfe3ff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .obskinds button:hover { border-color: var(--neon); color: #fff; }
+  .obskinds button.on { background: linear-gradient(180deg, #1e9bff, #0a4fd6); border-color: #5cc8ff; color: #fff; box-shadow: 0 0 14px rgba(30,155,255,.4); }
+  .obskinds small { font-size: 11px; letter-spacing: 1px; text-transform: none; opacity: .75; font-weight: 600; }
   .obsscenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
   .obsscenes button { min-height: 64px; padding: 10px; font-size: 15px; letter-spacing: 1px; text-transform: none; white-space: normal; word-break: break-word; background: #0b1424; border: 1px solid #22385a; color: #cfe3ff; }
   .obsscenes button:hover { border-color: var(--neon); color: #fff; }
@@ -424,7 +429,14 @@
 
     <div id="obsMain" class="obsmain" style="display:none">
       <div class="obsleft">
-        <div class="subhead" style="border-top:none;padding-top:0;margin-top:4px">Scenes <span>- click to put a scene on stream</span></div>
+        <div class="subhead" style="border-top:none;padding-top:0;margin-top:4px">Stream screens <span>- changes the screen, and switches OBS to its linked scene (set the links at the bottom)</span></div>
+        <div class="obskinds" id="obsKinds">
+          <button data-kind="soon" onclick="setScreen({kind:'soon'}); obsLinked('soon')">Starting soon<small></small></button>
+          <button data-kind="brb" onclick="setScreen({kind:'brb'}); obsLinked('brb')">Be right back<small></small></button>
+          <button data-kind="end" onclick="setScreen({kind:'end'}); obsLinked('end')">Thanks for watching<small></small></button>
+          <button data-kind="spin" onclick="setScreen({kind:'spin'}); obsLinked('spin')">Spins<small></small></button>
+        </div>
+        <div class="subhead">Scenes <span>- click to put a scene on stream</span></div>
         <div id="obsScenes" class="obsscenes"></div>
         <div class="subhead">Audio</div>
         <div id="obsAudio" class="obsaudio"></div>
@@ -980,7 +992,7 @@
   }
   function renderScreen() {
     const c = scr();
-    document.querySelectorAll('#scKinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === c.kind));
+    document.querySelectorAll('#scKinds button, #obsKinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === c.kind));
     if (document.activeElement !== $('scHeading')) $('scHeading').value = c.heading || '';
     if (document.activeElement !== $('scMessage')) $('scMessage').value = c.message || '';
     if (document.activeElement !== $('scDone')) $('scDone').value = c.doneText || '';
@@ -1431,7 +1443,7 @@
     const r = await obsCall('GetSceneList').catch(() => null); if (!r) return;
     OBS.scenes = (r.scenes || []).slice().sort((a, b) => b.sceneIndex - a.sceneIndex).map(s => s.sceneName);   // same order as OBS shows them
     OBS.program = r.currentProgramSceneName || '';
-    renderObsScenes(); renderObsLinks();
+    renderObsScenes(); renderObsLinks(); renderObsKinds();
   }
   function renderObsScenes() {
     $('obsScenes').innerHTML = OBS.scenes.map(n => `<button class="${n === OBS.program ? 'live' : ''}" data-scene="${esc(n)}">${esc(n)}</button>`).join('') || '<div class="hint">No scenes in OBS.</div>';
@@ -1450,9 +1462,15 @@
   }
   document.addEventListener('change', e => {
     const k = e.target.dataset && e.target.dataset.obslink; if (!k) return;
-    const links = Object.assign({}, OBS.cfg.links, { [k]: e.target.value }); saveObsCfg({ links });
+    const links = Object.assign({}, OBS.cfg.links, { [k]: e.target.value }); saveObsCfg({ links }); renderObsKinds();
   });
-  // called when a stream screen button is pressed (Stream screens tab)
+  function renderObsKinds() {
+    document.querySelectorAll('#obsKinds button').forEach(b => {
+      const n = (OBS.cfg.links || {})[b.dataset.kind];
+      b.querySelector('small').textContent = n ? '→ OBS: ' + n : 'no OBS scene linked';
+    });
+  }
+  // called when a stream screen button is pressed (Stream screens tab or OBS tab)
   function obsLinked(kind) { const n = (OBS.cfg.links || {})[kind]; if (n && OBS.ok) obsSwitch(n); }
   async function obsLoadAudio() {
     const r = await obsCall('GetInputList').catch(() => null); if (!r) return;
