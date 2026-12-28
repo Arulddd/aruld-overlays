@@ -343,6 +343,10 @@ async function applyUpdate(force = false) {
 // only reloads when asked (or on an optional slow timer), and requests are counted.
 // ---------------------------------------------------------------------------
 const CHALLONGE_FILE = path.join(__dirname, 'challonge.json');
+// OBS command centre: the OBS WebSocket connection details + which OBS scene goes with each stream screen.
+// Kept in obs.json on this PC only (never in state.json, never sent to overlays, never in updates).
+const OBS_FILE = path.join(__dirname, 'obs.json');
+const readObs = () => { try { return JSON.parse(fs.readFileSync(OBS_FILE, 'utf8')); } catch { return {}; } };
 const CHALLONGE_API = process.env.CHALLONGE_BASE || 'https://api.challonge.com/v1';   // override only for testing
 const readCh = () => { try { return JSON.parse(fs.readFileSync(CHALLONGE_FILE, 'utf8')); } catch { return {}; } };
 const writeCh = o => fs.writeFileSync(CHALLONGE_FILE, JSON.stringify(o, null, 2));
@@ -567,6 +571,21 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/api/obs' && req.method === 'GET') {
+      const o = readObs();
+      return json(res, 200, { host: o.host || '127.0.0.1', port: Number(o.port) || 4455, password: o.password || '', auto: o.auto !== false, used: !!o.used, links: o.links || {} });
+    }
+    if (url.pathname === '/api/obs' && req.method === 'POST') {
+      const b = JSON.parse(await readBody(req, 8192)), o = readObs();
+      if ('host' in b) o.host = String(b.host || '127.0.0.1').trim().slice(0, 100);
+      if ('port' in b) o.port = Math.min(65535, Math.max(1, parseInt(b.port) || 4455));
+      if ('password' in b) o.password = String(b.password || '').slice(0, 200);
+      if ('auto' in b) o.auto = !!b.auto;
+      if ('used' in b) o.used = !!b.used;
+      if (b.links && typeof b.links === 'object') o.links = Object.fromEntries(Object.entries(b.links).filter(([k]) => /^[a-z]{2,12}$/.test(k)).map(([k, v]) => [k, String(v || '').slice(0, 200)]));
+      fs.writeFileSync(OBS_FILE, JSON.stringify(o, null, 2));
+      return json(res, 200, { ok: true });
+    }
     if (url.pathname === '/api/challonge' && req.method === 'GET') {
       const ch = readCh(); const used = ch.month === monthKey() ? (ch.used || 0) : 0;
       return json(res, 200, { hasKey: !!ch.key, used, link: state.bracketLink || '', auto: Number(state.bracketAuto) || 0, view: state.bracketView || 'full' });

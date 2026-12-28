@@ -44,6 +44,37 @@
   input[type=range] { width: 100%; accent-color: var(--neon); padding: 0; border: none; background: none; }
   .segs { display: flex; gap: 6px; flex-wrap: wrap; }
   #appLine { margin-top: 6px; } #appLine a { cursor: pointer; } #appMsg { display: block; margin-top: 4px; letter-spacing: .5px; color: #9fe8ff; }
+  /* ---- OBS command centre ---- */
+  .obsstatus { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 13px; color: #9fb7d4; }
+  .obsdot { width: 11px; height: 11px; border-radius: 50%; background: #3a4a5e; box-shadow: none; flex: none; }
+  .obsdot.on { background: #2ee67a; box-shadow: 0 0 10px #2ee67a; } .obsdot.wait { background: #ffb020; box-shadow: 0 0 10px #ffb020; } .obsdot.bad { background: #ff3b5c; box-shadow: 0 0 10px #ff3b5c; }
+  .obsconn.min .row, .obsconn.min #obsHelp, .obsconn.min .toggle { display: none; }
+  .obsmain { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 22px; margin-top: 8px; }
+  .obsscenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .obsscenes button { min-height: 64px; padding: 10px; font-size: 15px; letter-spacing: 1px; text-transform: none; white-space: normal; word-break: break-word; background: #0b1424; border: 1px solid #22385a; color: #cfe3ff; }
+  .obsscenes button:hover { border-color: var(--neon); color: #fff; }
+  .obsscenes button.live { background: linear-gradient(180deg, #c3122f, #7d0a1d); border-color: #ff5a73; color: #fff; box-shadow: 0 0 16px rgba(255,59,92,.45); }
+  .obsscenes button.live::before { content: '● ON STREAM'; font-size: 11px; letter-spacing: 2px; display: block; margin-bottom: 4px; opacity: .9; }
+  .obspv { position: relative; aspect-ratio: 16 / 9; background: #000 repeating-linear-gradient(45deg, #070b12 0 10px, #0a101a 10px 20px); border: 1px solid #22385a; }
+  .obspv img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .obspvlab { position: absolute; left: 8px; top: 8px; padding: 2px 8px; font-size: 11px; font-weight: 800; letter-spacing: 2px; background: rgba(0,0,0,.6); color: #9fb7d4; }
+  .obspvlab.live { background: #e91916; color: #fff; }
+  .obsbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .obsbig { padding: 14px 8px; font-size: 15px; letter-spacing: 2px; font-weight: 800; background: linear-gradient(180deg, #1e9bff, #0a4fd6); border: 1px solid #5cc8ff; color: #fff; }
+  .obsbig.stop { background: linear-gradient(180deg, #e0263f, #8a0b1f); border-color: #ff6b80; }
+  .obsbig.rec { background: #0b1424; border-color: #22385a; color: #cfe3ff; } .obsbig.rec.stop { background: linear-gradient(180deg, #e0263f, #8a0b1f); border-color: #ff6b80; color: #fff; }
+  .obshealth { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .obshealth div { padding: 8px 10px; background: #070b12; border: 1px solid #1b2b44; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #7f98b6; }
+  .obshealth b { display: block; font-size: 20px; letter-spacing: 1px; color: #fff; margin-top: 2px; text-transform: none; }
+  .obshealth div.warn { border-color: #ff3b5c; } .obshealth div.warn b { color: #ff8fa3; }
+  .obsaudio { display: grid; gap: 6px; }
+  .obsaud { display: grid; grid-template-columns: 34px minmax(0, 200px) 1fr 70px; align-items: center; gap: 10px; padding: 6px 10px; background: #070b12; border: 1px solid #1b2b44; }
+  .obsaud .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #dbe9ff; }
+  .obsaud button { padding: 4px 0; font-size: 15px; } .obsaud button.muted { background: #5a0f1c; border-color: #ff5a73; }
+  .obsaud.muted .nm { color: #7d8ba0; text-decoration: line-through; }
+  .obsaud input[type=range] { width: 100%; } .obsaud .db { font-size: 12px; color: #7f98b6; text-align: right; }
+  .obslinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; }
+  @media (max-width: 1100px) { .obsmain { grid-template-columns: 1fr; } }
   .privnote { margin-top: 4px; font-size: 11px; letter-spacing: .5px; color: #4f6680; }
   #adminTabBtn { color: #ffd166; }
   .adtiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
@@ -172,6 +203,7 @@
   <button data-go="tournament" onclick="showTab('tournament')">Tournament</button>
   <button data-go="screens" onclick="showTab('screens')">Stream screens</button>
   <button data-go="custom" onclick="showTab('custom')">Customisation</button>
+  <button data-go="obs" onclick="showTab('obs')">OBS</button>
   <button data-go="admin" id="adminTabBtn" onclick="showTab('admin')" style="display:none">Admin</button>
 </nav>
 <div class="grid">
@@ -376,6 +408,39 @@
     <div class="pvbox" id="pvboxB" style="max-width:960px"><iframe id="pvframeB" data-src="bracket.html?preview=1" title="Bracket preview" scrolling="no"></iframe></div>
   </section>
 
+  <section class="wide" data-tab="obs" id="obsSec">
+    <h2>OBS command centre <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(control OBS from here - switch scenes, go live, audio - without opening OBS)</span></h2>
+    <div id="obsConnBox" class="obsconn">
+      <div class="row" style="align-items:end">
+        <div style="flex:none;width:150px"><label>Address</label><input id="obsHost" placeholder="127.0.0.1"></div>
+        <div style="flex:none;width:100px"><label>Port</label><input id="obsPort" type="number" placeholder="4455"></div>
+        <div><label>OBS WebSocket password</label><input id="obsPass" type="password" autocomplete="off" placeholder="From OBS: Tools > WebSocket Server Settings > Show Connect Info"></div>
+        <button class="big" style="flex:none;padding:10px 22px" id="obsConnBtn" onclick="obsConnectClick()">Connect</button>
+      </div>
+      <label class="toggle" style="margin:8px 0 0"><input type="checkbox" id="obsAuto"> CONNECT AUTOMATICALLY WHEN THE PANEL OPENS</label>
+      <div class="hint" id="obsHelp">One-time setup: in OBS go to <b>Tools → WebSocket Server Settings</b>, tick <b>Enable WebSocket server</b>, click <b>Show Connect Info</b> and copy the password into the box above. Needs OBS 28 or newer. The password is only saved on this PC.</div>
+    </div>
+    <div class="obsstatus"><span id="obsDot" class="obsdot"></span><span id="obsStatus">Not connected</span></div>
+
+    <div id="obsMain" class="obsmain" style="display:none">
+      <div class="obsleft">
+        <div class="subhead" style="border-top:none;padding-top:0;margin-top:4px">Scenes <span>- click to put a scene on stream</span></div>
+        <div id="obsScenes" class="obsscenes"></div>
+        <div class="subhead">Audio</div>
+        <div id="obsAudio" class="obsaudio"></div>
+        <div class="subhead">Link stream screens to scenes <span>- when you press one of these on the Stream screens tab, OBS switches scene too</span></div>
+        <div class="obslinks" id="obsLinks"></div>
+      </div>
+      <div class="obsright">
+        <div class="obspv"><img id="obsPv" alt=""><div class="obspvlab" id="obsPvLab">ON STREAM</div></div>
+        <div class="obsbtns">
+          <button id="obsStreamBtn" class="obsbig" onclick="obsToggleStream()">Go live</button>
+          <button id="obsRecBtn" class="obsbig rec" onclick="obsToggleRec()">Start recording</button>
+        </div>
+        <div class="obshealth" id="obsHealth"></div>
+      </div>
+    </div>
+  </section>
   <section class="wide" data-tab="admin" id="adminSec">
     <h2>Admin centre <span class="hint" style="margin:0;letter-spacing:1px;text-transform:none">(only on your copy - who's using the panel)</span></h2>
     <div class="row" style="align-items:center">
@@ -398,10 +463,10 @@
       <div>
         <label>Which screen</label>
         <div class="segs" id="scKinds">
-          <button data-kind="soon" onclick="setScreen({kind:'soon'})">Starting soon</button>
-          <button data-kind="brb" onclick="setScreen({kind:'brb'})">Be right back</button>
-          <button data-kind="end" onclick="setScreen({kind:'end'})">Thanks for watching</button>
-          <button data-kind="spin" onclick="setScreen({kind:'spin'})">Spins</button>
+          <button data-kind="soon" onclick="setScreen({kind:'soon'}); obsLinked('soon')">Starting soon</button>
+          <button data-kind="brb" onclick="setScreen({kind:'brb'}); obsLinked('brb')">Be right back</button>
+          <button data-kind="end" onclick="setScreen({kind:'end'}); obsLinked('end')">Thanks for watching</button>
+          <button data-kind="spin" onclick="setScreen({kind:'spin'}); obsLinked('spin')">Spins</button>
         </div>
         <div id="spinBox" class="spinbox">
           <div class="subhead" style="margin-top:12px;border-top:none;padding-top:0">Spins <span>- money raised towards the next respin (shows on the Spins screen)</span></div>
@@ -958,12 +1023,13 @@
   }
   // Tabs: Casting / Tournament / Customisation (remembered in this browser)
   function showTab(name) {
-    if (!['casting', 'tournament', 'screens', 'custom', 'admin'].includes(name) || (name === 'admin' && !adminOn)) name = 'casting';
+    if (!['casting', 'tournament', 'screens', 'custom', 'obs', 'admin'].includes(name) || (name === 'admin' && !adminOn)) name = 'casting';
     document.querySelectorAll('.grid > section[data-tab]').forEach(sec => sec.classList.toggle('tab-on', sec.dataset.tab === name));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
     if (name === 'tournament') { const f = $('pvframeB'); if (!f.src) f.src = f.dataset.src; }
     if (name === 'screens') { const f = $('pvframeX'); if (!f.src) f.src = f.dataset.src; }
-    if (name === 'admin') loadAdmin();   // only load the bracket preview when it's wanted
+    if (name === 'admin') loadAdmin();
+    if (name === 'obs' && typeof obsPreview === 'function') obsPreview();   // only load the bracket preview when it's wanted
     try { localStorage.setItem('aruldPanelTab', name); } catch (e) {}
     fitPreview();
   }
@@ -1283,6 +1349,196 @@
     setTimeout(() => { try { window.close(); } catch {} }, 1500);
   }
   loadAppLine();
+
+  // =====================================================================
+  // OBS command centre - talks to OBS's own built-in remote control (obs-websocket v5, OBS 28+)
+  // =====================================================================
+  var OBS = { ws: null, ok: false, want: false, req: 0, pend: {}, cfg: { host: '127.0.0.1', port: 4455, password: '', auto: true, links: {} },
+    scenes: [], program: '', inputs: [], stream: {}, rec: {}, stats: {}, pvTimer: null, pollTimer: null, retry: null, lastErr: '' };
+  const OBS_LINKS = [['soon', 'Starting soon'], ['brb', 'Be right back'], ['end', 'Thanks for watching'], ['spin', 'Spins']];
+  async function sha256b64(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+  }
+  function obsStatus(text, cls) { $('obsStatus').textContent = text; $('obsDot').className = 'obsdot ' + (cls || ''); }
+  function obsCall(requestType, requestData) {
+    return new Promise((resolve, reject) => {
+      if (!OBS.ws || !OBS.ok) return reject(new Error('OBS not connected'));
+      const requestId = 'r' + (++OBS.req);
+      OBS.pend[requestId] = { resolve, reject, t: setTimeout(() => { delete OBS.pend[requestId]; reject(new Error('OBS did not answer')); }, 8000) };
+      OBS.ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData: requestData || {} } }));
+    });
+  }
+  async function loadObsCfg() {
+    try { Object.assign(OBS.cfg, await (await fetch('/api/obs')).json()); } catch {}
+    $('obsHost').value = OBS.cfg.host; $('obsPort').value = OBS.cfg.port; $('obsPass').value = OBS.cfg.password; $('obsAuto').checked = OBS.cfg.auto !== false;
+    if (OBS.cfg.auto !== false && OBS.cfg.used) obsConnect(true);   // only once it's been set up
+  }
+  function saveObsCfg(patch) { Object.assign(OBS.cfg, patch); fetch('/api/obs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) }).catch(() => {}); }
+  function obsConnectClick() {
+    if (OBS.ws && (OBS.ok || OBS.ws.readyState === 0)) { OBS.want = false; OBS.ws.close(); return; }
+    saveObsCfg({ host: $('obsHost').value.trim() || '127.0.0.1', port: parseInt($('obsPort').value) || 4455, password: $('obsPass').value });
+    obsConnect(false);
+  }
+  function obsConnect(quiet) {
+    clearTimeout(OBS.retry); OBS.want = true;
+    try { if (OBS.ws) OBS.ws.close(); } catch {}
+    let ws;
+    try { ws = new WebSocket(`ws://${OBS.cfg.host || '127.0.0.1'}:${OBS.cfg.port || 4455}`); } catch (e) { return obsStatus('Could not connect: ' + e.message, 'bad'); }
+    OBS.ws = ws; OBS.ok = false; OBS.lastErr = '';
+    obsStatus('Connecting to OBS…', 'wait'); $('obsConnBtn').textContent = 'Cancel';
+    ws.onmessage = async ev => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.op === 0) {   // Hello - log in (with the password if OBS asks for one)
+        const d = { rpcVersion: 1, eventSubscriptions: 2047 };
+        if (m.d.authentication) {
+          if (!OBS.cfg.password) { OBS.lastErr = 'OBS needs the WebSocket password - paste it above and press Connect.'; OBS.want = false; ws.close(); return; }
+          const secret = await sha256b64(OBS.cfg.password + m.d.authentication.salt);
+          d.authentication = await sha256b64(secret + m.d.authentication.challenge);
+        }
+        ws.send(JSON.stringify({ op: 1, d }));
+      } else if (m.op === 2) { OBS.ok = true; if (!OBS.cfg.used) saveObsCfg({ used: true }); obsReady(); }
+      else if (m.op === 7) {
+        const p = OBS.pend[m.d.requestId]; if (!p) return;
+        clearTimeout(p.t); delete OBS.pend[m.d.requestId];
+        if (m.d.requestStatus && m.d.requestStatus.result) p.resolve(m.d.responseData || {});
+        else p.reject(new Error((m.d.requestStatus && m.d.requestStatus.comment) || 'OBS said no'));
+      } else if (m.op === 5) obsEvent(m.d.eventType, m.d.eventData || {});
+    };
+    ws.onclose = ev => {
+      const was = OBS.ok; OBS.ok = false; OBS.ws = null;
+      Object.values(OBS.pend).forEach(p => { clearTimeout(p.t); p.reject(new Error('OBS disconnected')); }); OBS.pend = {};
+      clearInterval(OBS.pvTimer); clearInterval(OBS.pollTimer);
+      $('obsMain').style.display = 'none'; $('obsConnBox').classList.remove('min'); $('obsConnBtn').textContent = 'Connect';
+      if (ev.code === 4009) { OBS.lastErr = 'Wrong password - copy it again from OBS (Tools > WebSocket Server Settings > Show Connect Info).'; OBS.want = false; }
+      if (OBS.lastErr) return obsStatus(OBS.lastErr, 'bad');
+      if (OBS.want) {   // OBS closed or not running yet - keep trying quietly
+        obsStatus(was ? 'Lost OBS - reconnecting…' : 'OBS not found - is OBS open with the WebSocket server enabled? Trying again…', 'wait');
+        OBS.retry = setTimeout(() => obsConnect(true), was ? 2000 : 5000);
+      } else obsStatus('Not connected', '');
+    };
+    ws.onerror = () => {};
+  }
+  async function obsReady() {
+    const v = await obsCall('GetVersion').catch(() => ({}));
+    obsStatus('Connected to OBS' + (v.obsVersion ? ' ' + v.obsVersion : ''), 'on');
+    $('obsConnBtn').textContent = 'Disconnect'; $('obsConnBox').classList.add('min'); $('obsMain').style.display = '';
+    await Promise.all([obsLoadScenes(), obsLoadAudio(), obsPoll()]);
+    clearInterval(OBS.pollTimer); OBS.pollTimer = setInterval(obsPoll, 2000);
+    clearInterval(OBS.pvTimer); OBS.pvTimer = setInterval(obsPreview, 1000); obsPreview();
+  }
+  async function obsLoadScenes() {
+    const r = await obsCall('GetSceneList').catch(() => null); if (!r) return;
+    OBS.scenes = (r.scenes || []).slice().sort((a, b) => b.sceneIndex - a.sceneIndex).map(s => s.sceneName);   // same order as OBS shows them
+    OBS.program = r.currentProgramSceneName || '';
+    renderObsScenes(); renderObsLinks();
+  }
+  function renderObsScenes() {
+    $('obsScenes').innerHTML = OBS.scenes.map(n => `<button class="${n === OBS.program ? 'live' : ''}" data-scene="${esc(n)}">${esc(n)}</button>`).join('') || '<div class="hint">No scenes in OBS.</div>';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#obsScenes button[data-scene]'); if (!b) return;
+    obsSwitch(b.dataset.scene);
+  });
+  function obsSwitch(name) {
+    if (!name || !OBS.ok) return;
+    obsCall('SetCurrentProgramScene', { sceneName: name }).catch(e => obsStatus('Could not switch scene: ' + e.message, 'bad'));
+  }
+  function renderObsLinks() {
+    const opts = v => ['<option value="">— Don\'t switch —</option>'].concat(OBS.scenes.map(n => `<option ${n === v ? 'selected' : ''} value="${esc(n)}">${esc(n)}</option>`)).join('');
+    $('obsLinks').innerHTML = OBS_LINKS.map(([k, label]) => `<div><label>${label} →</label><select data-obslink="${k}">${opts((OBS.cfg.links || {})[k] || '')}</select></div>`).join('');
+  }
+  document.addEventListener('change', e => {
+    const k = e.target.dataset && e.target.dataset.obslink; if (!k) return;
+    const links = Object.assign({}, OBS.cfg.links, { [k]: e.target.value }); saveObsCfg({ links });
+  });
+  // called when a stream screen button is pressed (Stream screens tab)
+  function obsLinked(kind) { const n = (OBS.cfg.links || {})[kind]; if (n && OBS.ok) obsSwitch(n); }
+  async function obsLoadAudio() {
+    const r = await obsCall('GetInputList').catch(() => null); if (!r) return;
+    const list = [];
+    await Promise.all((r.inputs || []).map(async i => {
+      try {
+        const [v, m] = await Promise.all([obsCall('GetInputVolume', { inputName: i.inputName }), obsCall('GetInputMute', { inputName: i.inputName })]);
+        list.push({ name: i.inputName, db: v.inputVolumeDb, mul: v.inputVolumeMul, muted: m.inputMuted });
+      } catch {}   // not an audio source
+    }));
+    OBS.inputs = list.sort((a, b) => a.name.localeCompare(b.name)); renderObsAudio();
+  }
+  const dbToSlider = db => db <= -60 ? 0 : Math.round(100 * Math.pow(10, db / 20) ** .5);   // feels like OBS's own faders
+  const sliderToDb = v => v <= 0 ? -100 : 20 * Math.log10((v / 100) ** 2);
+  function renderObsAudio() {
+    $('obsAudio').innerHTML = OBS.inputs.map(i => `<div class="obsaud ${i.muted ? 'muted' : ''}" data-input="${esc(i.name)}">
+      <button class="${i.muted ? 'muted' : ''}" data-mute title="${i.muted ? 'Unmute' : 'Mute'}">${i.muted ? '🔇' : '🔊'}</button>
+      <span class="nm" title="${esc(i.name)}">${esc(i.name)}</span>
+      <input type="range" min="0" max="100" value="${dbToSlider(i.db)}" data-vol>
+      <span class="db">${i.db <= -99 ? '-∞' : i.db.toFixed(1)} dB</span></div>`).join('') || '<div class="hint">No audio sources found in OBS.</div>';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#obsAudio button[data-mute]'); if (!b) return;
+    const name = b.closest('[data-input]').dataset.input, i = OBS.inputs.find(x => x.name === name);
+    obsCall('SetInputMute', { inputName: name, inputMuted: !(i && i.muted) }).catch(() => {});
+  });
+  document.addEventListener('input', e => {
+    if (!e.target.matches || !e.target.matches('#obsAudio input[data-vol]')) return;
+    const row = e.target.closest('[data-input]'), db = sliderToDb(+e.target.value);
+    row.querySelector('.db').textContent = (db <= -99 ? '-∞' : db.toFixed(1)) + ' dB';
+    obsCall('SetInputVolume', { inputName: row.dataset.input, inputVolumeDb: Math.max(-100, db) }).catch(() => {});
+  });
+  async function obsPoll() {
+    if (!OBS.ok) return;
+    const [st, rc, stats] = await Promise.all([obsCall('GetStreamStatus').catch(() => ({})), obsCall('GetRecordStatus').catch(() => ({})), obsCall('GetStats').catch(() => ({}))]);
+    OBS.stream = st; OBS.rec = rc; OBS.stats = stats; renderObsHealth();
+  }
+  const hms = ms => { const s = Math.floor((ms || 0) / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
+  function renderObsHealth() {
+    const st = OBS.stream || {}, rc = OBS.rec || {}, sx = OBS.stats || {};
+    const live = !!st.outputActive, recOn = !!rc.outputActive;
+    const sb = $('obsStreamBtn'); sb.textContent = live ? 'End stream' : 'Go live'; sb.classList.toggle('stop', live);
+    const rb = $('obsRecBtn'); rb.textContent = recOn ? 'Stop recording' : 'Start recording'; rb.classList.toggle('stop', recOn);
+    const lab = $('obsPvLab'); lab.textContent = live ? '● LIVE ' + hms(st.outputDuration) : 'ON STREAM (NOT LIVE)'; lab.classList.toggle('live', live);
+    const dropPct = st.outputTotalFrames ? 100 * (st.outputSkippedFrames || 0) / st.outputTotalFrames : 0;
+    const renderPct = sx.renderTotalFrames ? 100 * (sx.renderSkippedFrames || 0) / sx.renderTotalFrames : 0;
+    const tiles = [
+      ['Stream', live ? (st.outputReconnecting ? 'Reconnecting…' : hms(st.outputDuration)) : 'Offline', st.outputReconnecting],
+      ['Recording', recOn ? hms(rc.outputDuration) : 'Off', false],
+      ['Dropped frames (network)', live ? `${st.outputSkippedFrames || 0} (${dropPct.toFixed(1)}%)` : '–', live && dropPct > 1],
+      ['Lagged frames (PC)', `${sx.renderSkippedFrames || 0} (${renderPct.toFixed(1)}%)`, renderPct > 1],
+      ['CPU', sx.cpuUsage != null ? sx.cpuUsage.toFixed(1) + '%' : '–', sx.cpuUsage > 85],
+      ['FPS', sx.activeFps != null ? sx.activeFps.toFixed(0) : '–', sx.activeFps != null && sx.activeFps < 25],
+    ];
+    $('obsHealth').innerHTML = tiles.map(([k, v, warn]) => `<div class="${warn ? 'warn' : ''}">${k}<b>${v}</b></div>`).join('');
+  }
+  async function obsPreview() {
+    if (!OBS || !OBS.ok || !OBS.program || document.hidden || !document.querySelector('#obsSec.tab-on')) return;
+    try { const r = await obsCall('GetSourceScreenshot', { sourceName: OBS.program, imageFormat: 'jpg', imageWidth: 640, imageCompressionQuality: 70 }); if (r.imageData) $('obsPv').src = r.imageData; } catch {}
+  }
+  async function obsToggleStream() {
+    const live = !!(OBS.stream || {}).outputActive;
+    if (live && !confirm('END the stream?\n\nYou will go offline on Twitch.')) return;
+    if (!live && !confirm('GO LIVE now?')) return;
+    obsCall(live ? 'StopStream' : 'StartStream').catch(e => alert('OBS: ' + e.message)).then(() => setTimeout(obsPoll, 800));
+  }
+  function obsToggleRec() {
+    const on = !!(OBS.rec || {}).outputActive;
+    if (on && !confirm('Stop recording?')) return;
+    obsCall(on ? 'StopRecord' : 'StartRecord').catch(e => alert('OBS: ' + e.message)).then(() => setTimeout(obsPoll, 800));
+  }
+  function obsEvent(type, d) {
+    if (type === 'CurrentProgramSceneChanged') { OBS.program = d.sceneName; renderObsScenes(); obsPreview(); }
+    else if (['SceneListChanged', 'SceneNameChanged', 'SceneCreated', 'SceneRemoved'].includes(type)) obsLoadScenes();
+    else if (['InputCreated', 'InputRemoved', 'InputNameChanged'].includes(type)) obsLoadAudio();
+    else if (type === 'InputMuteStateChanged') { const i = OBS.inputs.find(x => x.name === d.inputName); if (i) { i.muted = d.inputMuted; renderObsAudio(); } }
+    else if (type === 'InputVolumeChanged') {
+      const i = OBS.inputs.find(x => x.name === d.inputName); if (!i) return; i.db = d.inputVolumeDb;
+      const row = [...document.querySelectorAll('#obsAudio [data-input]')].find(r => r.dataset.input === d.inputName);
+      if (row && document.activeElement !== row.querySelector('[data-vol]')) { row.querySelector('[data-vol]').value = dbToSlider(i.db); row.querySelector('.db').textContent = (i.db <= -99 ? '-∞' : i.db.toFixed(1)) + ' dB'; }
+    }
+    else if (type === 'StreamStateChanged' || type === 'RecordStateChanged') obsPoll();
+    else if (type === 'ExitStarted') { OBS.lastErr = ''; }
+  }
+  document.addEventListener('change', e => { if (e.target.id === 'obsAuto') saveObsCfg({ auto: e.target.checked }); });
+  loadObsCfg();
 
   function watch() {
     const es = new EventSource('/api/events?page=control');

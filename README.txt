@@ -149,6 +149,20 @@ MORE LOOK & FEEL (Customisation tab)
   - Bracket: show or hide seeds, scores and logos, line style, and a compact layout.
   All of it is saved with your caster profile, like the colours and fonts.
 
+OBS COMMAND CENTRE (control OBS from the panel)
+  Switch scenes, go live / end stream, record, see stream health and change
+  audio - all from the panel's OBS tab, without opening OBS.
+  One-time setup (needs OBS 28 or newer):
+    1. In OBS: Tools -> WebSocket Server Settings -> tick "Enable WebSocket server".
+    2. Click "Show Connect Info" and copy the Server Password.
+    3. In the panel: OBS tab -> paste the password -> Connect.
+  It reconnects by itself every time after that (untick "Connect automatically"
+  to stop that). OBS still has to be running - you just don't need to look at it.
+  Link stream screens to scenes: pick an OBS scene for Starting soon, BRB,
+  Thanks for watching and Spins, and pressing that button on the Stream screens
+  tab switches OBS to that scene too.
+  The password is saved only on this PC, in obs.json - don't share that file.
+
 USAGE CHECK-INS
   While the panel is running it sends Aruld a small check-in about every 5 minutes, so he
   can see how many people use it. It contains only: your licence ID, the name on your
