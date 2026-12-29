@@ -1,7 +1,7 @@
 // Shared live-update helper for the overlays.
 // Connects to the local server and calls onState(state) on every change.
 // Bump this whenever the overlay files change
-const OVERLAY_VERSION = 15;
+const OVERLAY_VERSION = 16;
 
 // Problem reports: if an image won't load or the page hits an error (e.g. inside OBS's built-in browser),
 // tell the server so the control panel can show exactly what went wrong.
@@ -21,23 +21,50 @@ window.addEventListener('error', e => {
 }, true);
 window.addEventListener('unhandledrejection', e => reportIssue('Page error: ' + ((e.reason && e.reason.message) || e.reason)));
 
+// One live connection to the panel. Uses a WebSocket (doesn't count towards the browser's limit of
+// 6 connections per address - OBS with 6+ overlays used to stall), falling back to the old event stream.
+function openLive(query, h) {
+  let tries = 0;
+  const parse = text => text.split('\n\n').forEach(block => {
+    if (!block.trim()) return; let ev = 'message'; const data = [];
+    block.split('\n').forEach(line => { if (line.startsWith('event: ')) ev = line.slice(7); else if (line.startsWith('data: ')) data.push(line.slice(6)); });
+    if (data.length) h.event(ev, data.join('\n'));
+  });
+  function viaSSE() {
+    const es = new EventSource('/api/events?' + query);
+    es.onopen = () => h.open && h.open();
+    es.onmessage = e => h.event('message', e.data);
+    ['boot', 'diag'].forEach(n => es.addEventListener(n, e => h.event(n, e.data)));
+    es.onerror = () => { es.close(); h.close && h.close(); setTimeout(start, 2000); };
+  }
+  function start() {
+    if (typeof WebSocket === 'undefined') return viaSSE();
+    let opened = false, ws;
+    try { ws = new WebSocket(`ws://${location.host}/api/ws?${query}`); } catch (e) { return viaSSE(); }
+    const giveUp = setTimeout(() => { if (!opened) { try { ws.close(); } catch (e) {} } }, 5000);
+    ws.onopen = () => { opened = true; tries = 0; clearTimeout(giveUp); h.open && h.open(); };
+    ws.onmessage = e => parse(String(e.data));
+    ws.onclose = () => {
+      clearTimeout(giveUp); h.close && h.close();
+      if (!opened && ++tries >= 2) { tries = 0; return viaSSE(); }   // WebSockets not getting through here - use the old way
+      setTimeout(start, 2000);
+    };
+  }
+  start();
+}
+
 function connectLive(onState) {
-  let es, last = null;
+  let last = null;
   // re-run once fonts finish loading, so text that auto-shrinks to fit is measured with the right font
   if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (last) try { onState(last); } catch {} });
-  function open() {
-    const page = (location.pathname.split('/').pop() || 'page').replace('.html', '') + (/[?&]preview=1/.test(location.search) ? '-preview' : '');
-    es = new EventSource(`/api/events?page=${encodeURIComponent(page)}&v=${OVERLAY_VERSION}`);
+  const page = (location.pathname.split('/').pop() || 'page').replace('.html', '') + (/[?&]preview=1/.test(location.search) ? '-preview' : '');
+  openLive(`page=${encodeURIComponent(page)}&v=${OVERLAY_VERSION}`, { event(name, data) {
     // If the server was restarted (e.g. after an update), reload so OBS picks up the new files
-    es.addEventListener('boot', e => {
-      if (window._bootId && window._bootId !== e.data) location.reload();
-      window._bootId = e.data;
-    });
-    es.onmessage = e => { try { const st = JSON.parse(e.data); last = st; applyTheme(st.theme); onState(st); } catch (err) { console.error(err); reportIssue('Page error: ' + err.message); } };
-    es.addEventListener('diag', () => sendDiag(last));
-    es.onerror = () => { es.close(); setTimeout(open, 2000); };
-  }
-  open();
+    if (name === 'boot') { if (window._bootId && window._bootId !== data) location.reload(); window._bootId = data; return; }
+    if (name === 'diag') return sendDiag(last);
+    if (name !== 'message') return;
+    try { const st = JSON.parse(data); last = st; applyTheme(st.theme); onState(st); } catch (err) { console.error(err); reportIssue('Page error: ' + err.message); }
+  } });
 }
 
 // "Diagnose overlays" (control panel): report what this page can actually see and draw

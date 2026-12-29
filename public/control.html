@@ -1585,9 +1585,11 @@
   loadObsCfg();
 
   function watch() {
-    const es = new EventSource('/api/events?page=control');
-    es.onopen = () => { $('conn').textContent = 'LIVE'; $('conn').className = 'ok'; };
-    es.onerror = () => { $('conn').textContent = 'OFFLINE'; $('conn').className = 'bad'; };
+    openLive('page=control', {
+      open() { $('conn').textContent = 'LIVE'; $('conn').className = 'ok'; },
+      close() { $('conn').textContent = 'OFFLINE'; $('conn').className = 'bad'; },
+      event() {}
+    });
   }
 
   // ---- Licence ----

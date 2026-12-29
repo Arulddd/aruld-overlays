@@ -207,7 +207,7 @@ function installShortcuts() {
       (err, out) => resolve(err ? { error: 'Windows wouldn\'t create the shortcuts (' + err.message.split('\n')[0] + ').' } : { ok: true, where: String(out).trim().split('|') }));
   });
 }
-const CURRENT_VERSION = 15; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 16; // must match OVERLAY_VERSION in public/live.js
 // "twitch.tv/Someone", "@someone" or "someone" -> "someone" (blank if it isn't a valid Twitch name)
 function twitchLogin(v) {
   const m = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:twitch\.tv\/)?@?([a-z0-9_]{1,25})\/?$/i.exec(String(v || '').trim());
@@ -719,6 +719,47 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     json(res, 500, { error: e.message });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Live updates over a WebSocket. Browsers (and OBS) only allow 6 normal connections to one address,
+// and every overlay holds one open permanently - so with 6+ overlays in OBS, their images and other
+// requests queued forever. WebSockets don't count towards that limit. Same messages as /api/events.
+// ---------------------------------------------------------------------------
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+function wsFrame(op, payload) {
+  const len = payload.length;
+  const head = len < 126 ? Buffer.from([0x80 | op, len]) : len < 65536 ? Buffer.from([0x80 | op, 126, len >> 8, len & 255]) : (() => { const h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(len), 2); return h; })();
+  return Buffer.concat([head, payload]);
+}
+server.on('upgrade', (req, socket) => {
+  let url; try { url = new URL(req.url, 'http://localhost'); } catch { return socket.destroy(); }
+  const key = req.headers['sec-websocket-key'];
+  if (url.pathname !== '/api/ws' || !key) return socket.destroy();
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' +
+    crypto.createHash('sha1').update(key + WS_GUID).digest('base64') + '\r\n\r\n');
+  socket.setNoDelay(true);
+  let open = true;
+  const client = { write(text) { if (open) try { socket.write(wsFrame(1, Buffer.from(text, 'utf8'))); } catch {} } };   // looks like an /api/events response to the rest of the server
+  const done = () => { if (!open) return; open = false; clearInterval(ping); clients.delete(client); meta.delete(client); try { socket.destroy(); } catch {} };
+  client.write(`event: boot\ndata: ${BOOT_ID}\n\n`);
+  if (licensed()) client.write(`data: ${JSON.stringify(state)}\n\n`);
+  clients.add(client);
+  meta.set(client, { page: url.searchParams.get('page') || 'old overlay', v: Number(url.searchParams.get('v')) || 0, ua: req.headers['user-agent'] || '' });
+  const ping = setInterval(() => { if (open) try { socket.write(wsFrame(9, Buffer.alloc(0))); } catch {} }, 15000);
+  let buf = Buffer.alloc(0);
+  socket.on('data', d => {   // only need to notice close / ping from the page
+    buf = Buffer.concat([buf, d]);
+    while (buf.length >= 2) {
+      const op = buf[0] & 15, masked = buf[1] & 128; let len = buf[1] & 127, o = 2;
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); o = 4; } else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); o = 10; }
+      if (masked) o += 4; if (buf.length < o + len) return;
+      let p = buf.subarray(o, o + len); if (masked) { const m = buf.subarray(o - 4, o); p = Buffer.from(p.map((b, i) => b ^ m[i & 3])); }
+      buf = buf.subarray(o + len);
+      if (op === 8) return done(); if (op === 9) try { socket.write(wsFrame(10, p)); } catch {}
+    }
+  });
+  socket.on('close', done); socket.on('error', done); socket.on('end', done);
 });
 
 server.listen(PORT, '127.0.0.1', () => {

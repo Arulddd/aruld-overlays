@@ -1,6 +1,6 @@
 {
-  "version": "1.9.13",
-  "notes": "'diagnose overlays' link at the top of the panel: asks every open overlay (including in OBS) to report what it can see, so display problems can be tracked down.",
+  "version": "1.9.14",
+  "notes": "Fix: with 6 or more overlays in OBS, images (backgrounds, logos) and live changes could stop loading. Overlays now use a different kind of connection with no limit.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -48,7 +48,7 @@
     "public/aruld-brand.css": "5bae43846cd1ee6c1f707f47f6ae5c52e68b90f2397b582293be76befa43999a",
     "public/bracket.html": "34baffe9e0aa0097118d970421822e0966681d7f65cc49fa887bcc1e3dacf366",
     "public/common.css": "ebea29738f38d9508f7e745fa51a7a40179c799e1b5311bdf18fe90280c93c7c",
-    "public/control.html": "76d8372422f8ed7c66ac17755458369dfa4637f9c223ba34285d03757bb4f3e2",
+    "public/control.html": "8af00171f3eab9682f08c35a087ec013c09038fdcd9791739fa7da515ae36f2a",
     "public/fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "public/fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
     "public/fonts/barlow-condensed-latin-700-normal.woff2": "3787a5a419171630e6890cfa47c4da067474d005cd0ff8dc11ec090fdc3ee2b8",
@@ -70,7 +70,7 @@
     "public/fonts/saira-condensed-latin-700-normal.woff2": "eb1cf59a1f785a890ac30d69bb59fffef3989fef4e7a2ae2367c85e861077fda",
     "public/fonts/teko-latin-500-normal.woff2": "52cf860d9a15016bfebdc24098debac767d33483676e760cc297b069b0b5808c",
     "public/fonts/teko-latin-600-normal.woff2": "29746d8e76bc6e2861e495aef21fe4fde482156e8adc97055b3790cebff9a88e",
-    "public/live.js": "3e3ec1e0559937b77f1d369277a50f591e9904216b24eaa18d04749d7b76d9a5",
+    "public/live.js": "f65ba0f86c5bae6105dd1a7f1b1fcf9f62f8cacaf1bcffc4856cabd1cfd7ed58",
     "public/maps/Coal.png": "8b3f890bdcaa600fc158796f57b968b0c0b6921348f917462bc6f965fbf31f99",
     "public/maps/Lithium.png": "f166c7ba59f3de64bd6f42b76d6bd0f5ae2257397ce7c15d0062b3a47b66a668",
     "public/maps/Lotus.png": "ccbaed42f8f9f3ae87508e8118bdbaaab970be23b0687351380d2a9b26ecb16d",
@@ -83,6 +83,6 @@
     "public/scorebug-classic.html": "1202e01cee3277c094a8b8e0381bf28d5604e491794855a95fe4d17bbe5b99b5",
     "public/scorebug.html": "5b0761cf68abbcbaeb4f68f13f783b78883b713f01f5da521424bd6064d5b1a5",
     "public/screen.html": "cc091410be3d20394bf41af4b6e1260565d2f5b3400690d9bf62d12e26fe2d45",
-    "server.js": "437b89dc13f3246eb72be4d67e1f460b02d63f347e1521076f9670f103c4941b"
+    "server.js": "1cf0a6fcfb7b9b2456be248829cc457e5d72831bf3a10f40c88712f8ae3e6053"
   }
 }
