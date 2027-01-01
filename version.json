@@ -1,6 +1,6 @@
 {
-  "version": "1.9.14",
-  "notes": "Fix: with 6 or more overlays in OBS, images (backgrounds, logos) and live changes could stop loading. Overlays now use a different kind of connection with no limit.",
+  "version": "1.9.15",
+  "notes": "Bracket: team names are now sized automatically to be as big as possible while the whole bracket fits - about 40% bigger on a 12-team double elimination, 50% bigger on 32 teams.",
   "files": [
     "README.txt",
     "public/aruld-brand.css",
@@ -46,7 +46,7 @@
   "hashes": {
     "README.txt": "c5c27d5776b327be27103d195dbb8ac593f7c5593087c40325fe648dcdaa47cf",
     "public/aruld-brand.css": "5bae43846cd1ee6c1f707f47f6ae5c52e68b90f2397b582293be76befa43999a",
-    "public/bracket.html": "34baffe9e0aa0097118d970421822e0966681d7f65cc49fa887bcc1e3dacf366",
+    "public/bracket.html": "c9694902c0270eeacd284161ad78d4ba59d3d53a79cd08ad884ec716f559e5a2",
     "public/common.css": "ebea29738f38d9508f7e745fa51a7a40179c799e1b5311bdf18fe90280c93c7c",
     "public/control.html": "8af00171f3eab9682f08c35a087ec013c09038fdcd9791739fa7da515ae36f2a",
     "public/fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
