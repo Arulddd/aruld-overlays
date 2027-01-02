@@ -11,6 +11,7 @@ const DIRS = { logos: LOGO_DIR, maps: path.join(ROOT, 'maps'), brand: path.join(
 for (const d of Object.values(DIRS)) { try { fs.mkdirSync(d, { recursive: true }); } catch {} }
 const FONT = /\.(woff2?|ttf|otf)$/i;
 const IMG = /\.(png|jpe?g|jfif|webp|avif|bmp|svg|gif)$/i;
+const VID = /\.(webm|mp4)$/i;   // animated caster logos (a .webm can have a see-through background)
 const STATE_FILE = path.join(__dirname, 'state.json');
 
 // pack.json holds this copy's own branding + where updates come from. Updates never touch it.
@@ -207,7 +208,7 @@ function installShortcuts() {
       (err, out) => resolve(err ? { error: 'Windows wouldn\'t create the shortcuts (' + err.message.split('\n')[0] + ').' } : { ok: true, where: String(out).trim().split('|') }));
   });
 }
-const CURRENT_VERSION = 16; // must match OVERLAY_VERSION in public/live.js
+const CURRENT_VERSION = 17; // must match OVERLAY_VERSION in public/live.js
 // "twitch.tv/Someone", "@someone" or "someone" -> "someone" (blank if it isn't a valid Twitch name)
 function twitchLogin(v) {
   const m = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:twitch\.tv\/)?@?([a-z0-9_]{1,25})\/?$/i.exec(String(v || '').trim());
@@ -235,7 +236,7 @@ function broadcast() {
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jfif': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.bmp': 'image/bmp',
-  '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.json': 'application/json'
+  '.svg': 'image/svg+xml', '.gif': 'image/gif', '.webm': 'video/webm', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.json': 'application/json'
 };
 
 function readBody(req, limit = 20 * 1024 * 1024) {
@@ -682,17 +683,18 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/logos' || url.pathname === '/api/files') {
       const dir = url.pathname === '/api/logos' ? LOGO_DIR : DIRS[url.searchParams.get('dir')];
       if (!dir) return json(res, 400, { error: 'Unknown folder' });
-      const ok = dir === DIRS.userfonts ? FONT : IMG;
+      const ok = dir === DIRS.userfonts ? FONT : dir === DIRS.brand ? { test: f => IMG.test(f) || VID.test(f) } : IMG;
       return json(res, 200, fs.readdirSync(dir).filter(f => ok.test(f)).sort());
     }
 
     if (url.pathname === '/api/upload' && req.method === 'POST') {
-      const { name, data, dir } = JSON.parse(await readBody(req));
+      const { name, data, dir } = JSON.parse(await readBody(req, 80 * 1024 * 1024));   // big enough for a short video logo
       const target = DIRS[dir || 'logos'];
       if (!target) return json(res, 400, { error: 'Unknown folder' });
       const safe = path.basename(String(name)).replace(/[^\w.\- ]/g, '_');
-      if (target === DIRS.userfonts ? !FONT.test(safe) : !IMG.test(safe))
-        return json(res, 400, { error: target === DIRS.userfonts ? 'Fonts must be .woff2, .woff, .ttf or .otf files.' : 'That file type isn\'t supported. Use PNG, JPG, WEBP, GIF or SVG.' });
+      const videoOk = target === DIRS.brand && VID.test(safe);
+      if (target === DIRS.userfonts ? !FONT.test(safe) : !(IMG.test(safe) || videoOk))
+        return json(res, 400, { error: target === DIRS.userfonts ? 'Fonts must be .woff2, .woff, .ttf or .otf files.' : 'That file type isn\'t supported. Use PNG, JPG, WEBP, GIF or SVG' + (target === DIRS.brand ? ' (or a WEBM / MP4 video for an animated logo).' : '.') });
       const buf = Buffer.from(String(data).split(',').pop(), 'base64');
       // Never overwrite a different image with the same name - save as name-2.png, name-3.png...
       // (an identical re-upload just reuses the existing file)
@@ -713,7 +715,16 @@ const server = http.createServer(async (req, res) => {
     if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
     fs.readFile(file, (err, buf) => {
       if (err) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store, must-revalidate' });
+      const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+      // videos (animated logos) are fetched in parts by the browser so they can loop smoothly
+      const range = /^video\//.test(type) && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range && (range[1] || range[2])) {
+        let a = range[1] ? +range[1] : buf.length - +range[2], z = range[1] && range[2] ? Math.min(+range[2], buf.length - 1) : buf.length - 1;
+        if (a >= buf.length || a > z) { res.writeHead(416, { 'Content-Range': `bytes */${buf.length}` }); return res.end(); }
+        res.writeHead(206, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${z}/${buf.length}`, 'Content-Length': z - a + 1, 'Cache-Control': 'no-store, must-revalidate' });
+        return res.end(buf.subarray(a, z + 1));
+      }
+      res.writeHead(200, Object.assign({ 'Content-Type': type, 'Cache-Control': 'no-store, must-revalidate' }, /^video\//.test(type) ? { 'Accept-Ranges': 'bytes' } : {}));
       res.end(buf);
     });
   } catch (e) {

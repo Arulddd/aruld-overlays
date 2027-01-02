@@ -740,9 +740,9 @@
     $('casterLogo').innerHTML = ['<option value="">— No logo (show name) —</option>']
       .concat(brands.map(f => `<option ${f === S.casterLogo ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     $('eventImg').innerHTML = ['<option value="">— None (use the text) —</option>']
-      .concat(brands.map(f => `<option ${f === S.eventImg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+      .concat(brands.filter(f => !isVideoFile(f)).map(f => `<option ${f === S.eventImg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     $('matchupBg').innerHTML = ['<option value="">— Default —</option>']
-      .concat(brands.map(f => `<option ${f === S.matchupBg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+      .concat(brands.filter(f => !isVideoFile(f)).map(f => `<option ${f === S.matchupBg ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     renderBrand();
     renderTheme(); renderScreen(); setTimeout(fitPreview, 0);
     $('showScorebug').checked = !!S.showScorebug;
@@ -819,7 +819,7 @@
     showThVals(t);
     renderScLayout();
     // scorebug image picker (only shown when "My own image" is chosen)
-    $('sbImage').innerHTML = ['<option value="">— Choose an image —</option>'].concat(brands.map(f => `<option ${f === t.sbImage ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
+    $('sbImage').innerHTML = ['<option value="">— Choose an image —</option>'].concat(brands.filter(f => !isVideoFile(f)).map(f => `<option ${f === t.sbImage ? 'selected' : ''} value="${esc(f)}">${esc(f)}</option>`)).join('');
     $('sbImgRow').style.display = t.sbBg === 'image' ? '' : 'none';
     $('swatches').innerHTML = PRESETS.map(([n, c]) =>
       `<button class="swatch ${c.toLowerCase() === String(t.accent).toLowerCase() ? 'on' : ''}" title="${n}" style="background:${c}" onclick="setTheme({accent:'${c}'})"></button>`).join('');
@@ -1229,7 +1229,7 @@
   function pickBg() { uploadFor = 'bg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickEventImg() { uploadFor = 'evimg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   function pickSbImg() { uploadFor = 'sbimg'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
-  function pickBrand() { uploadFor = 'brand'; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
+  function pickBrand() { uploadFor = 'brand'; $('file').accept = 'image/*,video/webm,video/mp4,.webm,.mp4'; $('file').value = ''; $('file').click(); }
   function pickMapImg(i) { uploadFor = i; $('file').accept = 'image/*'; $('file').value = ''; $('file').click(); }
   $('file').addEventListener('change', () => {
     const f = $('file').files[0]; if (!f) return;
